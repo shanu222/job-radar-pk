@@ -92,3 +92,43 @@ jobs:
           git add -A
           git commit -q -m "Android build ${{ github.sha }} (${{ job.status }})"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-build-output
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jobradar-android
+          path: out
+      - name: Sign a test copy with a throwaway key
+        run: |
+          keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 100 -dname "CN=test"
+          export LD_LIBRARY_PATH=out/tools
+          chmod +x out/tools/zipalign
+          out/tools/zipalign -p -f 4 out/app-release-unsigned.apk aligned.apk
+          java -jar out/tools/apksigner.jar sign --ks t.jks --ks-pass pass:testtest --out test.apk aligned.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: adb install -r test.apk && python3 .github/scripts/smoke.py shots 2>&1 | tee shots/smoke.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Publish screenshots
+        if: always()
+        run: |
+          mkdir -p shots && cd shots
+          git init -q && git checkout -q -b android-smoke-output
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Smoke test ${{ github.sha }} (${{ job.status }})" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-smoke-output
