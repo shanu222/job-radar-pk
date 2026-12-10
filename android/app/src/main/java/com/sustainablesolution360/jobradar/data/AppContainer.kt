@@ -45,7 +45,13 @@ class AppContainer(context: Context) {
     private val _plan = MutableStateFlow<Plan?>(null)
     val plan: StateFlow<Plan?> = _plan.asStateFlow()
 
-    fun refreshPlan() = scope.launch { runCatching { api.plan() }.onSuccess { _plan.value = it } }
+    fun refreshPlan() = scope.launch {
+        runCatching { api.plan() }.onSuccess { p ->
+            _plan.value = p
+            // Billing key comes from the server, so subscriptions switch on without an app update
+            if (billing.configure(p.revenuecatAndroidKey)) session.user?.let { billing.identify(it.id); syncBilling() }
+        }
+    }
 
     /** Pull the latest account state (role, access, CV, preferences) and saved ids from the server. */
     fun refreshUser() = scope.launch {

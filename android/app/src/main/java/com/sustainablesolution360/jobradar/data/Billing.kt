@@ -29,17 +29,21 @@ import com.sustainablesolution360.jobradar.BuildConfig
  */
 class Billing(private val context: Context) {
 
-    val enabled: Boolean get() = BuildConfig.REVENUECAT_API_KEY.isNotBlank()
-    private val ready: Boolean get() = enabled && Purchases.isConfigured
+    /** True once RevenueCat is set up (key from the server's /api/billing/plan, or one built into the app). */
+    val enabled: Boolean get() = Purchases.isConfigured
+    private val ready: Boolean get() = Purchases.isConfigured
 
     /** Called with fresh customer info whenever Google Play / RevenueCat reports a change (renewal, refund…). */
     var onCustomerInfo: ((CustomerInfo) -> Unit)? = null
 
-    fun configure() {
-        if (!enabled || Purchases.isConfigured) return
+    /** Returns true if this call turned billing on. */
+    fun configure(serverKey: String? = null): Boolean {
+        if (Purchases.isConfigured) return false
+        val key = serverKey?.takeIf { it.startsWith("goog_") } ?: BuildConfig.REVENUECAT_API_KEY.takeIf { it.isNotBlank() } ?: return false
         Purchases.logLevel = if (BuildConfig.DEBUG) LogLevel.DEBUG else LogLevel.WARN
-        Purchases.configure(PurchasesConfiguration.Builder(context, BuildConfig.REVENUECAT_API_KEY).build())
+        Purchases.configure(PurchasesConfiguration.Builder(context, key).build())
         Purchases.sharedInstance.updatedCustomerInfoListener = UpdatedCustomerInfoListener { onCustomerInfo?.invoke(it) }
+        return true
     }
 
     suspend fun identify(userId: Int) {

@@ -57,6 +57,8 @@ export function publicSettings(s) {
   return {
     global_free: s.global_free, price_pkr: s.price_pkr, plan_days: s.plan_days,
     // Pro is sold only as a Google Play subscription in the Android app
+    // RevenueCat's public Google Play SDK key (goog_…) — public by design; lets the app turn on subscriptions without a new build
+    revenuecat_android_key: process.env.REVENUECAT_ANDROID_PUBLIC_KEY || '',
     billing: 'google_play', play_store_url: process.env.PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=com.sustainablesolution360.jobradar',
   };
 }

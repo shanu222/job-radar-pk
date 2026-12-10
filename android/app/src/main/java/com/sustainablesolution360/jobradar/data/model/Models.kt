@@ -168,6 +168,7 @@ data class Plan(
     @SerialName("payment_instructions") val paymentInstructions: String? = null,
     val billing: String? = null,
     @SerialName("play_store_url") val playStoreUrl: String? = null,
+    @SerialName("revenuecat_android_key") val revenuecatAndroidKey: String? = null,
 )
 
 @Serializable
