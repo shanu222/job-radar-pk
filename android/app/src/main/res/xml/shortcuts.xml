@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="search" android:enabled="true" android:icon="@drawable/ic_shortcut_search" android:shortcutShortLabel="@string/shortcut_search">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.sustainablesolution360.jobradar" android:targetClass="com.sustainablesolution360.jobradar.MainActivity" android:data="jobradar://job/tab/browse" />
+    </shortcut>
+    <shortcut android:shortcutId="deadlines" android:enabled="true" android:icon="@drawable/ic_shortcut_deadlines" android:shortcutShortLabel="@string/shortcut_deadlines">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.sustainablesolution360.jobradar" android:targetClass="com.sustainablesolution360.jobradar.MainActivity" android:data="jobradar://job/tab/deadlines" />
+    </shortcut>
+    <shortcut android:shortcutId="tracker" android:enabled="true" android:icon="@drawable/ic_shortcut_tracker" android:shortcutShortLabel="@string/shortcut_tracker">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.sustainablesolution360.jobradar" android:targetClass="com.sustainablesolution360.jobradar.MainActivity" android:data="jobradar://job/tab/tracker" />
+    </shortcut>
+</shortcuts>

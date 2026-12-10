@@ -1,0 +1,93 @@
+name: Android build
+
+on:
+  push:
+    branches: [android-app]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      versionCode:
+        description: 'versionCode (increase for every Play upload)'
+        required: false
+        default: '1'
+      versionName:
+        description: 'versionName shown to users'
+        required: false
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Gradle wrapper
+        run: gradle wrapper --gradle-version 8.14.3 --distribution-type bin
+
+      - name: Build release APK + AAB
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace \
+            -PversionCode=${{ github.event.inputs.versionCode || '1' }} \
+            -PversionName=${{ github.event.inputs.versionName || '1.0.0' }} \
+            -PgoogleWebClientId="$GOOGLE_WEB_CLIENT_ID" \
+            assembleRelease bundleRelease 2>&1 | tee ../build.log
+
+      - name: Collect outputs (unsigned; signed afterwards with the upload key)
+        if: always()
+        run: |
+          mkdir -p ../out/tools
+          cp app/build/outputs/apk/release/*.apk ../out/ 2>/dev/null || true
+          cp app/build/outputs/bundle/release/*.aab ../out/ 2>/dev/null || true
+          cp app/build/outputs/mapping/release/mapping.txt ../out/ 2>/dev/null || true
+          cp ../build.log ../out/ 2>/dev/null || true
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          cp $BT/zipalign $BT/lib/apksigner.jar ../out/tools/ || true
+          cp $BT/lib64/libc++.so ../out/tools/ 2>/dev/null || true
+          mkdir -p ../out/wrapper/gradle/wrapper
+          cp gradlew gradlew.bat ../out/wrapper/ 2>/dev/null || true
+          cp gradle/wrapper/* ../out/wrapper/gradle/wrapper/ 2>/dev/null || true
+          ls -laR ../out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jobradar-android
+          path: out/
+          retention-days: 14
+
+      - name: Publish outputs to the android-build-output branch
+        if: always()
+        working-directory: out
+        run: |
+          git init -q
+          git checkout -q -b android-build-output
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Android build ${{ github.sha }} (${{ job.status }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-build-output
