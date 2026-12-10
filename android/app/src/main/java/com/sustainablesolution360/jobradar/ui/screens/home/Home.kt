@@ -50,7 +50,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.sustainablesolution360.jobradar.BuildConfig
 import com.sustainablesolution360.jobradar.data.AppContainer
 import com.sustainablesolution360.jobradar.data.model.Job
 import com.sustainablesolution360.jobradar.data.model.Stats
@@ -264,8 +263,6 @@ private fun ProCard(
     onOpenMatches: () -> Unit, onUploadCv: () -> Unit, onUpgrade: () -> Unit, onJob: (Int) -> Unit,
 ) {
     val active = user?.access?.active == true
-    // Play build: nothing to buy in the app, so non-Pro users don't see an upsell
-    if (!active && !freeForAll && !BuildConfig.IN_APP_PAYMENTS) return
     when {
         active && user?.hasCv == true -> {
             SectionHeader("Best matches for your CV", subtitle = "Ranked by how well you fit", action = "See all", onAction = onOpenMatches)
@@ -304,8 +301,7 @@ private fun ProCard(
                     when {
                         active -> "Upload your CV and we’ll rank every job by how well you fit — with the skills you have and the ones you’re missing."
                         freeForAll -> "CV matching, AI fit checks and cover letters are free for everyone right now."
-                        else -> "Upload your CV to see a match score on every job, AI fit checks and cover letters" +
-                            (if (price != null) " — Rs ${"%,d".format(price)} for ${days ?: 30} days." else ".")
+                        else -> "Upload your CV to see a match score on every job, AI fit checks and cover letters. Subscribe with Google Play — it works on the website too."
                     },
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer,
                 )

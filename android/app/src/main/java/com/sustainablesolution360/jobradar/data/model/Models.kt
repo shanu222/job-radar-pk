@@ -12,6 +12,7 @@ data class Access(
     val active: Boolean = false,
     val reason: String? = null,
     @SerialName("paid_until") val paidUntil: String? = null,
+    @SerialName("will_renew") val willRenew: Boolean? = null,
 )
 
 @Serializable
@@ -33,6 +34,8 @@ data class User(
     val domicile: String? = null,
     @SerialName("is_free") val isFree: Boolean? = false,
     @SerialName("paid_until") val paidUntil: String? = null,
+    @SerialName("play_until") val playUntil: String? = null,
+    @SerialName("play_will_renew") val playWillRenew: Boolean? = null,
     val access: Access = Access(),
 ) {
     val isAdmin get() = role == "admin"
@@ -163,6 +166,8 @@ data class Plan(
     val jazzcash: WalletAccount? = null,
     val bank: BankAccount? = null,
     @SerialName("payment_instructions") val paymentInstructions: String? = null,
+    val billing: String? = null,
+    @SerialName("play_store_url") val playStoreUrl: String? = null,
 )
 
 @Serializable
@@ -214,6 +219,7 @@ data class AdminOverview(
     @SerialName("global_free") val globalFree: Boolean = false,
     val ai: Boolean = false,
     val email: Boolean = false,
+    val revenuecat: Boolean = false,
 )
 
 @Serializable
@@ -221,6 +227,8 @@ data class UserCounts(
     val users: Int = 0,
     @SerialName("new_week") val newWeek: Int = 0,
     val paying: Int = 0,
+    @SerialName("play_subscribers") val playSubscribers: Int = 0,
+    @SerialName("play_cancelling") val playCancelling: Int = 0,
     @SerialName("free_users") val freeUsers: Int = 0,
     @SerialName("with_cv") val withCv: Int = 0,
     val disabled: Int = 0,
@@ -244,6 +252,8 @@ data class AdminUser(
     val role: String = "user",
     @SerialName("is_free") val isFree: Boolean? = false,
     @SerialName("paid_until") val paidUntil: String? = null,
+    @SerialName("play_until") val playUntil: String? = null,
+    @SerialName("play_will_renew") val playWillRenew: Boolean? = null,
     val disabled: Boolean? = false,
     @SerialName("email_alerts") val emailAlerts: Boolean? = true,
     @SerialName("email_verified") val emailVerified: Boolean? = true,

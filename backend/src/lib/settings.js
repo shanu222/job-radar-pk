@@ -56,6 +56,7 @@ export function maskedSettings(s) {
 export function publicSettings(s) {
   return {
     global_free: s.global_free, price_pkr: s.price_pkr, plan_days: s.plan_days,
-    easypaisa: s.easypaisa, jazzcash: s.jazzcash, bank: s.bank, payment_instructions: s.payment_instructions,
+    // Pro is sold only as a Google Play subscription in the Android app
+    billing: 'google_play', play_store_url: process.env.PLAY_STORE_URL || 'https://play.google.com/store/apps/details?id=com.sustainablesolution360.jobradar',
   };
 }

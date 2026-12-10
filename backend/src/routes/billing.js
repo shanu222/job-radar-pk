@@ -1,19 +1,14 @@
-// Manual Easypaisa / JazzCash payments: the user pays to the admin's account, then submits the
-// transaction ID + a screenshot. The admin is emailed and approves or rejects it in the admin panel.
+// Billing. JobRadar Pro is a Google Play subscription bought in the Android app and tracked through RevenueCat;
+// the same account gets Pro on the website. Manual payments (Easypaisa / JazzCash / bank) are closed.
 import { Router } from 'express';
-import multer from 'multer';
 import rateLimit from 'express-rate-limit';
-import { z } from 'zod';
 import { query } from '../db.js';
-import { requireAuth } from '../auth.js';
+import { requireAuth, userView, audit } from '../auth.js';
+import { syncPlay, revenueCatEnabled, userIdFromRc, webhookAuthorized } from '../lib/revenuecat.js';
 import { getSettings, publicSettings } from '../lib/settings.js';
-import { notifyAdmin, esc, layout } from '../lib/email.js';
-import { config } from '../config.js';
-import { paymentLinkToken } from '../jobs/payments.js';
 
 const r = Router();
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 10 } });
-const submitLimiter = rateLimit({ windowMs: 60 * 60_000, limit: 5, keyGenerator: (req) => `u${req.user?.id}`, message: { error: 'Too many payment submissions. Try again later.' } });
+const syncLimiter = rateLimit({ windowMs: 60_000, limit: 10, keyGenerator: (req) => `s${req.user?.id}`, message: { error: 'Please wait a moment and try again.' } });
 
 /** Identify the image by its bytes, not by the file name/extension the browser claims. */
 export function sniffImage(buf) {
@@ -33,66 +28,43 @@ r.get('/payments', requireAuth, async (req, res) => {
   res.json({ payments: rows });
 });
 
-const METHOD_NAMES = { easypaisa: 'Easypaisa', jazzcash: 'JazzCash', bank: 'Bank transfer' };
-const wallet = z.object({
-  method: z.enum(['easypaisa', 'jazzcash']),
-  txn_id: z.string().trim().regex(/^[A-Za-z0-9-]{6,32}$/, 'Enter the Transaction ID / TID exactly as shown in your receipt'),
-  sender_number: z.string().trim().regex(/^(\+92|0)3\d{9}$/, 'Enter the mobile number you paid from, e.g. 03001234567'),
-});
-const bank = z.object({
-  method: z.literal('bank'),
-  txn_id: z.string().trim().regex(/^[A-Za-z0-9-]{4,40}$/, 'Enter the transaction reference / STAN number from your bank receipt'),
-  sender_number: z.string().trim().min(3, 'Enter the name or account you paid from').max(60).regex(/^[\p{L}\p{N} .,'()-]+$/u, 'Use letters and numbers only'),
-});
-const form = z.discriminatedUnion('method', [wallet, bank]);
+// Manual Easypaisa / JazzCash / bank payments are closed: Pro is sold only as a Google Play subscription in
+// the Android app. Old payment records stay readable above and in the admin panel.
+r.post('/payments', requireAuth, (_req, res) => res.status(410).json({
+  error: 'Payments by Easypaisa, JazzCash or bank are no longer accepted. Subscribe to JobRadar Pro in the JobRadar PK Android app on Google Play — it unlocks on the website too.',
+  code: 'USE_GOOGLE_PLAY',
+}));
 
-r.post('/payments', requireAuth, submitLimiter, upload.single('screenshot'), async (req, res) => {
-  const p = form.safeParse(req.body || {});
-  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
-  const mime = sniffImage(req.file?.buffer);
-  if (!mime) return res.status(400).json({ error: 'Attach a screenshot of the payment (PNG, JPG or WEBP, max 4 MB)' });
-
-  const s = await getSettings();
-  if (s.global_free) return res.status(400).json({ error: 'CV matching is free for everyone right now — no payment needed.' });
-  const pending = await query(`SELECT 1 FROM payments WHERE user_id = $1 AND status = 'pending'`, [req.user.id]);
-  if (pending.rowCount) return res.status(409).json({ error: 'You already have a payment waiting for review. We will email you once it is checked.' });
-
-  let row;
+/** The app (after a purchase) or the website ("I already subscribed") asks us to re-read the user's subscription. */
+r.post('/sync', requireAuth, syncLimiter, async (req, res) => {
+  if (!revenueCatEnabled()) return res.json({ user: await userView(req.user), synced: false });
   try {
-    ({ rows: [row] } = await query(
-      `INSERT INTO payments (user_id, method, amount, txn_id, sender_number, screenshot, screenshot_mime)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id, method, amount, txn_id, status, created_at`,
-      [req.user.id, p.data.method, s.price_pkr, p.data.txn_id.toUpperCase(), p.data.sender_number, req.file.buffer, mime]
-    ));
+    const u = await syncPlay(req.user.id);
+    res.json({ user: await userView(u || req.user), synced: true });
   } catch (e) {
-    if (e.code === '23505') return res.status(409).json({ error: 'This transaction ID has already been submitted.' });
-    throw e;
+    console.error('[billing sync]', e.message);
+    res.status(502).json({ error: 'Couldn’t check your Google Play subscription right now. Please try again in a minute.' });
   }
+});
 
-  const appUrl = config.frontendUrl[0];
-  const link = `${config.publicApiUrl}/email-actions/payment?t=${paymentLinkToken(row.id)}`;
-  const methodName = METHOD_NAMES[p.data.method];
-  notifyAdmin(
-    `New ${methodName} payment: Rs ${s.price_pkr} from ${req.user.email}`,
-    layout(`
-      <p>A user submitted a payment for review.</p>
-      <table style="font-size:14px;border-collapse:collapse">
-        <tr><td style="padding:4px 12px 4px 0;color:#555">User</td><td><b>${esc(req.user.name || '')}</b> ${esc(req.user.email)}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#555">Method</td><td>${methodName}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#555">Amount</td><td>Rs ${s.price_pkr}</td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#555">Transaction ID</td><td><b>${esc(row.txn_id)}</b></td></tr>
-        <tr><td style="padding:4px 12px 4px 0;color:#555">${p.data.method === 'bank' ? 'Sender' : 'Paid from'}</td><td>${esc(p.data.sender_number)}</td></tr>
-      </table>
-      <p>Check that this ${p.data.method === 'bank' ? 'reference' : 'TID'} and amount appear in your ${p.data.method === 'bank' ? 'HBL account statement' : `${methodName} app`} before approving. The screenshot is attached.</p>
-      <table cellpadding="0" cellspacing="0" style="margin:18px 0"><tr>
-        <td style="padding-right:10px"><a href="${esc(link)}&a=approve" style="display:inline-block;background:#1f4e8c;color:#fff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:700">Approve</a></td>
-        <td><a href="${esc(link)}&a=reject" style="display:inline-block;background:#fff;color:#b91c1c;border:2px solid #b91c1c;padding:10px 22px;border-radius:10px;text-decoration:none;font-weight:700">Reject</a></td>
-      </tr></table>
-      <p style="font-size:13px;color:#555">Each button opens a confirmation page — nothing changes until you confirm there. Links work for 14 days. You can also review it in the <a href="${esc(appUrl)}/admin?tab=payments">admin panel</a>.</p>`),
-    [{ filename: `payment-${row.id}.${mime.split('/')[1]}`, content: req.file.buffer }]
-  ).catch(() => {});
-
-  res.json({ payment: row });
+/**
+ * RevenueCat webhook. Set its URL to <API>/api/billing/revenuecat and its Authorization header to REVENUECAT_WEBHOOK_AUTH.
+ * We answer at once and then re-read every account the event mentions (purchases, renewals, cancellations,
+ * expirations, refunds and transfers all come down to "what is this customer's entitlement now").
+ */
+r.post('/revenuecat', async (req, res) => {
+  if (!webhookAuthorized(req.headers.authorization)) return res.status(401).json({ error: 'Unauthorized' });
+  const e = req.body?.event || {};
+  const ids = new Set(
+    [e.app_user_id, e.original_app_user_id, ...(e.aliases || []), ...(e.transferred_from || []), ...(e.transferred_to || [])]
+      .map(userIdFromRc).filter(Boolean),
+  );
+  res.json({ ok: true });
+  for (const id of ids) {
+    syncPlay(id)
+      .then((u) => u && audit(null, 'play.sync', `user:${id}`, { event: e.type, env: e.environment, until: u.play_until }))
+      .catch((err) => console.error('[revenuecat webhook]', e.type, id, err.message));
+  }
 });
 
 export default r;

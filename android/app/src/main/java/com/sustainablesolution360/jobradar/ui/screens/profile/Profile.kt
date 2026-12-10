@@ -124,10 +124,10 @@ fun ProfileScreen(nav: NavController) {
                 SettingsRow(
                     "Pro plan",
                     when {
+                        user.access.active && user.access.reason == "play" -> if (user.access.willRenew == false) "Cancelled · active until ${Dates.short(user.access.paidUntil)}" else "Renews ${Dates.short(user.access.paidUntil)}"
                         user.access.active -> "Active"
                         plan?.globalFree == true -> "Free for everyone right now"
-                        plan != null && BuildConfig.IN_APP_PAYMENTS -> "Rs ${"%,d".format(plan!!.pricePkr)} / ${plan!!.planDays} days"
-                        else -> "Not active"
+                        else -> "Subscribe with Google Play"
                     },
                     Icons.Outlined.WorkspacePremium, onClick = { nav.navigate(Routes.BILLING) },
                 )

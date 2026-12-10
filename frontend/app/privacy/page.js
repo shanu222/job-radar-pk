@@ -14,7 +14,7 @@ export default function Privacy() {
         <li><b>Account details:</b> your name, email address, password (stored only as a secure hash), country and domicile province. If you sign in with Google, we receive your name, email and Google account ID.</li>
         <li><b>Your CV (optional, Pro):</b> the text of the CV you upload and the skills, job titles and years of experience we extract from it. The original file is not kept.</li>
         <li><b>Job search activity:</b> jobs you save, their status in your tracker, and your job preferences.</li>
-        <li><b>Payments (Pro):</b> payment method, amount, transaction ID, the number or account you paid from, and the screenshot you upload. We never see or store your wallet PIN or card details.</li>
+        <li><b>Subscriptions (Pro):</b> Pro is bought through Google Play in the Android app. Google processes the payment; we receive only your subscription status (product, start, renewal and expiry dates) through RevenueCat, linked to your JobRadar account number. We never see your card or payment details. Records of earlier manual payments (method, amount, transaction ID, sender number, screenshot) are kept for accounting.</li>
         <li><b>Technical data:</b> basic server logs (IP address, time, request) kept for security and rate limiting.</li>
       </ul>
 
@@ -23,13 +23,13 @@ export default function Privacy() {
         <li>To run your account and show jobs you are eligible for.</li>
         <li>To match jobs to your CV and, if you ask, to generate a fit check or cover letter with an AI provider.</li>
         <li>To send verification codes, deadline reminders, match alerts and payment confirmations by email, and reminders as notifications on your phone.</li>
-        <li>To verify payments and prevent fraud and abuse.</li>
+        <li>To unlock Pro on the app and website for your subscription, and to prevent fraud and abuse.</li>
       </ul>
       <p className="mt-3">We do not sell your personal data and we do not show third-party ads.</p>
 
       <H>Who we share it with</H>
       <ul className="mt-3 list-disc space-y-2 pl-6">
-        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
+        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in and Google Play billing), RevenueCat (subscription status), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
         <li><b>Job searches:</b> job titles and locations (not your name or contact details) are sent to Google Jobs via RapidAPI to find listings for you.</li>
         <li>Employers do <b>not</b> receive your CV from us. You apply on the original advertisement yourself.</li>
         <li>Authorities, if required by Pakistani law.</li>

@@ -28,6 +28,9 @@ android {
         // Google Cloud → Credentials → Web client ID (the one in the backend's GOOGLE_CLIENT_ID).
         // Empty = the "Continue with Google" button is hidden.
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${prop("googleWebClientId")}\"")
+        // RevenueCat → Project settings → API keys → Google Play public key (starts with goog_). Safe to ship in the app.
+        // Empty = subscriptions are hidden in the app.
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"${prop("revenuecatApiKey")}\"")
         buildConfigField("String", "SUPPORT_EMAIL", "\"shahnawaz@sustainablesolution360.com\"")
         buildConfigField("String", "SUPPORT_WHATSAPP", "\"923403318127\"")
     }
@@ -42,21 +45,6 @@ android {
                 keyAlias = prop("keyAlias", "jobradar")
                 keyPassword = prop("keyPassword", prop("keystorePassword"))
             }
-        }
-    }
-
-    // play  = Google Play build. Play's Payments policy doesn't allow Easypaisa/JazzCash/bank payment for in-app
-    //         features in Pakistan, so this build has no payment form: users who already have Pro get it here.
-    // direct = APK shared from the website/WhatsApp, with the in-app Easypaisa/JazzCash/bank payment form.
-    flavorDimensions += "store"
-    productFlavors {
-        create("play") {
-            dimension = "store"
-            buildConfigField("boolean", "IN_APP_PAYMENTS", "false")
-        }
-        create("direct") {
-            dimension = "store"
-            buildConfigField("boolean", "IN_APP_PAYMENTS", "true")
         }
     }
 
@@ -127,4 +115,7 @@ dependencies {
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.5.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+
+    // Google Play Billing through RevenueCat (adds the com.android.vending.BILLING permission)
+    implementation("com.revenuecat.purchases:purchases:9.23.1")
 }

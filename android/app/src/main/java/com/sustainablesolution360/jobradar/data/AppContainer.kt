@@ -15,7 +15,31 @@ import kotlinx.coroutines.launch
 class AppContainer(context: Context) {
     val session = Session(context.applicationContext)
     val api = Api(tokenProvider = { session.token }, onUnauthorized = { session.signOut() })
+    val billing = Billing(context.applicationContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    init {
+        billing.configure()
+        // Google Play reported a change (purchase, renewal, cancellation, refund): let the backend re-read it
+        billing.onCustomerInfo = { syncBilling() }
+        // Keep RevenueCat's user in step with the signed-in JobRadar account
+        scope.launch {
+            var lastId: Int? = null
+            session.state.collect { st ->
+                when (st) {
+                    is SessionState.SignedIn -> if (st.user.id != lastId) { lastId = st.user.id; billing.identify(st.user.id); syncBilling() }
+                    SessionState.SignedOut -> if (lastId != null) { lastId = null; billing.reset() }
+                    SessionState.Loading -> Unit
+                }
+            }
+        }
+    }
+
+    /** Ask the backend to re-read this account's Google Play subscription and update the user. */
+    fun syncBilling() = scope.launch {
+        if (session.token == null || !billing.enabled) return@launch
+        runCatching { api.syncBilling() }.onSuccess { session.updateUser(it) }
+    }
 
     /** Live plan/pricing/payment accounts as set in the admin panel. */
     private val _plan = MutableStateFlow<Plan?>(null)

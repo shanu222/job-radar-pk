@@ -57,7 +57,6 @@ import com.sustainablesolution360.jobradar.data.AppContainer
 import com.sustainablesolution360.jobradar.data.SessionState
 import com.sustainablesolution360.jobradar.ui.screens.admin.AdminAuditScreen
 import com.sustainablesolution360.jobradar.ui.screens.admin.AdminHomeScreen
-import com.sustainablesolution360.jobradar.ui.screens.admin.AdminPaymentsScreen
 import com.sustainablesolution360.jobradar.ui.screens.admin.AdminSettingsScreen
 import com.sustainablesolution360.jobradar.ui.screens.admin.AdminSourcesScreen
 import com.sustainablesolution360.jobradar.ui.screens.admin.AdminUsersScreen
@@ -101,7 +100,6 @@ object Routes {
     const val SECURITY = "security"
     const val ABOUT = "about"
     const val ADMIN = "admin"
-    const val ADMIN_PAYMENTS = "admin/payments"
     const val ADMIN_USERS = "admin/users"
     const val ADMIN_SETTINGS = "admin/settings"
     const val ADMIN_SOURCES = "admin/sources"
@@ -227,7 +225,6 @@ private fun MainApp(pendingLink: StateFlow<AppLink?>, onLinkConsumed: () -> Unit
             composable(Routes.SECURITY) { SecurityScreen(nav) }
             composable(Routes.ABOUT) { AboutScreen(nav) }
             composable(Routes.ADMIN) { AdminHomeScreen(nav) }
-            composable(Routes.ADMIN_PAYMENTS) { AdminPaymentsScreen(nav) }
             composable(Routes.ADMIN_USERS) { AdminUsersScreen(nav) }
             composable(Routes.ADMIN_SETTINGS) { AdminSettingsScreen(nav) }
             composable(Routes.ADMIN_SOURCES) { AdminSourcesScreen(nav) }

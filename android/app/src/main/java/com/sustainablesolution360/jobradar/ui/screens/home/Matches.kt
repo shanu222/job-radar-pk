@@ -101,8 +101,8 @@ fun MatchesScreen(nav: NavController) {
                     is Load.Failed -> item {
                         if (s.paymentRequired) EmptyState(
                             Icons.Outlined.Lock, "CV matching is a Pro feature",
-                            if (com.sustainablesolution360.jobradar.BuildConfig.IN_APP_PAYMENTS) s.message else "Your account doesn’t have JobRadar Pro.",
-                            action = "Pro plan", onAction = { nav.navigate(Routes.BILLING) },
+                            "Subscribe to JobRadar Pro to see jobs ranked against your CV.",
+                            action = "Get Pro", onAction = { nav.navigate(Routes.BILLING) },
                         ) else ErrorState(s, { vm.load() })
                     }
                     is Load.Ready -> if (s.data.isEmpty()) item {

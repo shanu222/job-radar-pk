@@ -58,18 +58,22 @@ export async function accessFor(user) {
   const s = await getSettings();
   if (s.global_free) return { active: true, reason: 'free_for_all' };
   if (user.is_free) return { active: true, reason: 'free_user' };
-  if (user.paid_until && new Date(user.paid_until) > new Date()) return { active: true, reason: 'paid', paid_until: user.paid_until };
-  return { active: false, reason: user.paid_until ? 'expired' : 'unpaid', paid_until: user.paid_until || null };
+  const now = new Date();
+  const play = user.play_until && new Date(user.play_until) > now ? new Date(user.play_until) : null;
+  const manual = user.paid_until && new Date(user.paid_until) > now ? new Date(user.paid_until) : null;
+  if (play && (!manual || play >= manual)) return { active: true, reason: 'play', paid_until: play.toISOString(), will_renew: user.play_will_renew ?? null };
+  if (manual) return { active: true, reason: 'paid', paid_until: user.paid_until };
+  const last = [user.play_until, user.paid_until].filter(Boolean).map((d) => new Date(d)).sort((a, b) => b - a)[0];
+  return { active: false, reason: last ? 'expired' : 'unpaid', paid_until: last ? last.toISOString() : null };
 }
 
 export async function requireAccess(req, res, next) {
   const a = await accessFor(req.user);
   if (a.active) return next();
-  const s = await getSettings();
   res.status(402).json({
     error: a.reason === 'expired'
-      ? `Your subscription has ended. Renew for Rs ${s.price_pkr} to keep using CV matching.`
-      : `CV matching is a paid feature (Rs ${s.price_pkr} / ${s.plan_days} days). Pay with Easypaisa or JazzCash to unlock it.`,
+      ? 'Your JobRadar Pro subscription has ended. Renew it in the JobRadar PK Android app to keep using CV matching.'
+      : 'CV matching is part of JobRadar Pro. Subscribe in the JobRadar PK Android app (Google Play) — it unlocks on the website too.',
     code: 'PAYMENT_REQUIRED',
   });
 }
@@ -79,7 +83,8 @@ export const userView = async (u) => ({
   experience_years: u.experience_years, pref_locations: u.pref_locations, pref_categories: u.pref_categories,
   email_alerts: u.email_alerts, has_cv: !!u.cv_text, google: !!u.google_uid, has_password: !String(u.password_hash || '').startsWith('!'),
   country: u.country || null, domicile: u.domicile || null,
-  is_free: u.is_free, paid_until: u.paid_until, access: await accessFor(u),
+  is_free: u.is_free, paid_until: u.paid_until, play_until: u.play_until || null, play_will_renew: u.play_will_renew ?? null,
+  play_product: u.play_product || null, access: await accessFor(u),
 });
 
 export async function audit(adminId, action, target, detail) {

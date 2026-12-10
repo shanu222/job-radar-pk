@@ -137,13 +137,14 @@ private fun OverviewBody(o: AdminOverview, nav: NavController) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
         if (o.globalFree) Banner("Free-for-everyone is ON — nobody is charged for Pro.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Warn)
         if (!o.email) Banner("Email is not configured — users can’t receive codes or payment emails.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Bad)
+        if (!o.revenuecat) Banner("Google Play billing isn’t connected — set REVENUECAT_SECRET_KEY on Railway.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Warn)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile("Rs ${"%,d".format(o.payments.revenueMonth)}", "Revenue this month", Modifier.weight(1f), accent = s.match)
-            StatTile("Rs ${"%,d".format(o.payments.revenueTotal)}", "Revenue all time", Modifier.weight(1f))
+            StatTile("${o.users.playSubscribers}", "Google Play subscribers", Modifier.weight(1f), accent = s.match)
+            StatTile("${o.users.playCancelling}", "Cancelled, still active", Modifier.weight(1f))
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile("${o.users.users}", "Users (+${o.users.newWeek} this week)", Modifier.weight(1f))
-            StatTile("${o.users.paying}", "Paying now", Modifier.weight(1f))
+            StatTile("${o.users.paying}", "Pro now", Modifier.weight(1f))
             StatTile("${o.users.withCv}", "With CV", Modifier.weight(1f))
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -153,157 +154,16 @@ private fun OverviewBody(o: AdminOverview, nav: NavController) {
         }
         Spacer(Modifier.height(8.dp))
         SettingsGroup("Manage") {
-            SettingsRow(
-                "Payments", "Approve or reject Easypaisa / JazzCash / bank payments", Icons.Outlined.Payments,
-                trailing = { if (o.payments.pending > 0) Badge { Text("${o.payments.pending}") } },
-                onClick = { nav.navigate(Routes.ADMIN_PAYMENTS) },
-            )
             SettingsRow("Users", "Free access, add days, suspend, make admin", Icons.Outlined.Group, onClick = { nav.navigate(Routes.ADMIN_USERS) })
-            SettingsRow("Pricing & payment accounts", "Price, plan days, wallet numbers, free-for-all", Icons.Outlined.Settings, onClick = { nav.navigate(Routes.ADMIN_SETTINGS) })
+            SettingsRow("Access settings", "Free-for-everyone switch, AI limit, website price label", Icons.Outlined.Settings, onClick = { nav.navigate(Routes.ADMIN_SETTINGS) })
             SettingsRow("Job sources", "Last fetch per source, run now", Icons.Outlined.Storage, onClick = { nav.navigate(Routes.ADMIN_SOURCES) })
             SettingsRow("Audit log", "Every admin action", Icons.Outlined.History, onClick = { nav.navigate(Routes.ADMIN_AUDIT) })
         }
         Text(
-            "AI provider keys and email (Resend) settings are managed on the website admin panel.",
+            "Subscription revenue is in RevenueCat → Charts and Play Console → Financial reports. Prices are set in Play Console → Monetize → Subscriptions. AI keys and email settings are on the website admin panel.",
             style = MaterialTheme.typography.bodySmall, color = s.inkSoft, modifier = Modifier.padding(20.dp),
         )
     }
-}
-
-// ── Payments ────────────────────────────────────────────────────────────────
-
-@Composable
-fun AdminPaymentsScreen(nav: NavController) {
-    val container = LocalContainer.current
-    val statuses = listOf("pending" to "Pending", "approved" to "Approved", "rejected" to "Rejected")
-    var tab by remember { mutableIntStateOf(0) }
-    val (state, reload) = rememberLoad(tab) { container.api.adminPayments(statuses[tab].first) }
-    var reviewing by remember { mutableStateOf<Pair<Payment, Boolean>?>(null) }
-    var viewing by remember { mutableStateOf<Payment?>(null) }
-
-    Scaffold(topBar = { BackTopBar("Payments", onBack = { nav.popBackStack() }) }) { pad ->
-        Column(Modifier.padding(pad).fillMaxSize()) {
-            PrimaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-                statuses.forEachIndexed { i, (_, label) -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) }) }
-            }
-            PullToRefreshBox(isRefreshing = false, onRefresh = reload, modifier = Modifier.fillMaxSize()) {
-                when (state) {
-                    Load.Loading -> CenteredLoader()
-                    is Load.Failed -> ErrorState(state, reload)
-                    is Load.Ready -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        if (state.data.isEmpty()) item { EmptyState(Icons.AutoMirrored.Outlined.ReceiptLong, "No ${statuses[tab].second.lowercase()} payments", "New submissions appear here and are emailed to you.") }
-                        items(state.data, key = { it.id }) { p ->
-                            PaymentCard(p, onScreenshot = { viewing = p }, onApprove = { reviewing = p to true }, onReject = { reviewing = p to false })
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    viewing?.let { p ->
-        ModalBottomSheet(onDismissRequest = { viewing = null }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-            Column(Modifier.navigationBarsPadding().padding(16.dp)) {
-                Text("Screenshot · TID ${p.txnId}", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(10.dp))
-                Screenshot(p.id, Modifier.fillMaxWidth().heightIn(max = 560.dp), ContentScale.Fit)
-            }
-        }
-    }
-
-    reviewing?.let { (p, approve) ->
-        ReviewDialog(p, approve, onDismiss = { reviewing = null }, onDone = { reviewing = null; reload() })
-    }
-}
-
-@Composable
-private fun Screenshot(paymentId: Int, modifier: Modifier, scale: ContentScale) {
-    val container = LocalContainer.current
-    val context = LocalContext.current
-    val req = remember(paymentId) {
-        ImageRequest.Builder(context)
-            .data(container.api.screenshotUrl(paymentId))
-            .addHeader("Authorization", "Bearer ${container.session.token}")
-            .memoryCacheKey("pay$paymentId").diskCacheKey("pay$paymentId")
-            .crossfade(true).build()
-    }
-    AsyncImage(model = req, contentDescription = "Payment screenshot", contentScale = scale, modifier = modifier.clip(MaterialTheme.shapes.small))
-}
-
-@Composable
-private fun PaymentCard(p: Payment, onScreenshot: () -> Unit, onApprove: () -> Unit, onReject: () -> Unit) {
-    val s = JR.signals
-    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, s.line)) {
-        Column(Modifier.padding(14.dp)) {
-            Row {
-                Screenshot(p.id, Modifier.size(76.dp).clickable(onClick = onScreenshot), ContentScale.Crop)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Rs ${p.amount ?: 0} · ${p.method.replaceFirstChar { it.uppercase() }}", style = MaterialTheme.typography.titleMedium)
-                    Text(p.name ?: p.email.orEmpty(), style = MaterialTheme.typography.bodyMedium)
-                    Text(p.email.orEmpty(), style = MaterialTheme.typography.bodySmall, color = s.inkSoft)
-                    Text("TID ${p.txnId} · from ${p.senderNumber.orEmpty()}", style = MaterialTheme.typography.bodySmall, color = s.inkSoft)
-                    Text("${Dates.ago(p.createdAt)}" + if ((p.approvedBefore ?: 0) > 0) " · ${p.approvedBefore} earlier approved" else " · first payment", style = MaterialTheme.typography.labelSmall, color = s.inkSoft)
-                }
-            }
-            p.adminNote?.takeIf { it.isNotBlank() }?.let { Text("Note: $it", style = MaterialTheme.typography.bodySmall, color = s.inkSoft, modifier = Modifier.padding(top = 8.dp)) }
-            if (p.status == "pending") {
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = onReject, modifier = Modifier.weight(1f), border = BorderStroke(1.dp, s.danger)) { Text("Reject", color = s.danger) }
-                    Button(onClick = onApprove, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = s.match)) { Text("Approve") }
-                }
-            } else {
-                Spacer(Modifier.height(8.dp))
-                Tag(
-                    if (p.status == "approved") "Approved ${p.daysGranted?.let { "· $it days " } ?: ""}· ${Dates.short(p.reviewedAt)}" else "Rejected · ${Dates.short(p.reviewedAt)}",
-                    color = if (p.status == "approved") s.match else s.danger, background = if (p.status == "approved") s.matchTint else s.dangerTint,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReviewDialog(p: Payment, approve: Boolean, onDismiss: () -> Unit, onDone: () -> Unit) {
-    val container = LocalContainer.current
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val plan = container.plan.value
-    var days by remember { mutableStateOf((plan?.planDays ?: 30).toString()) }
-    var note by remember { mutableStateOf("") }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (approve) "Approve payment?" else "Reject payment?") },
-        text = {
-            Column {
-                Text(
-                    if (approve) "Check that TID ${p.txnId} for Rs ${p.amount} is in your ${p.method} account first. The user is emailed when you approve."
-                    else "The user is emailed with your note.",
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                Spacer(Modifier.height(12.dp))
-                if (approve) { AppTextField(days, { days = it.filter(Char::isDigit).take(4) }, "Days to add", keyboardType = KeyboardType.Number); Spacer(Modifier.height(8.dp)) }
-                AppTextField(note, { note = it }, if (approve) "Note (optional)" else "Reason (shown to the user)", singleLine = false)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    try {
-                        container.api.reviewPayment(p.id, approve, note, days.toIntOrNull())
-                        context.toast(if (approve) "Approved — ${days} days added" else "Rejected")
-                        onDone()
-                    } catch (e: Exception) { error = e.userMessage() } finally { busy = false }
-                }
-            }) { Text(if (approve) "Approve" else "Reject", color = if (approve) JR.signals.match else JR.signals.danger) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }
 
 // ── Users ───────────────────────────────────────────────────────────────────
@@ -317,7 +177,7 @@ fun AdminUsersScreen(nav: NavController) {
     LaunchedEffect(q) { kotlinx.coroutines.delay(350); debounced = q }
     val (state, reload) = rememberLoad(debounced to filter) { container.api.adminUsers(debounced, filter, 1) }
     var selected by remember { mutableStateOf<AdminUser?>(null) }
-    val filters = listOf(null to "All", "paying" to "Paying", "free" to "Free access", "admins" to "Admins", "disabled" to "Suspended", "unverified" to "Unverified")
+    val filters = listOf(null to "All", "play" to "Google Play", "paying" to "Pro (all)", "free" to "Free access", "admins" to "Admins", "disabled" to "Suspended", "unverified" to "Unverified")
 
     Scaffold(topBar = { BackTopBar("Users", onBack = { nav.popBackStack() }, subtitle = (state as? Load.Ready)?.data?.total?.let { "$it users" }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
@@ -350,6 +210,7 @@ fun AdminUsersScreen(nav: NavController) {
 }
 
 private fun AdminUser.paidActive() = Dates.parseInstant(paidUntil)?.isAfter(java.time.Instant.now()) == true
+private fun AdminUser.playActive() = Dates.parseInstant(playUntil)?.isAfter(java.time.Instant.now()) == true
 
 @Composable
 private fun UserBadge(u: AdminUser) {
@@ -358,6 +219,7 @@ private fun UserBadge(u: AdminUser) {
         u.disabled == true -> Tag("Suspended", color = s.danger, background = s.dangerTint)
         u.role == "admin" -> Tag("Admin", color = MaterialTheme.colorScheme.primary, background = MaterialTheme.colorScheme.primaryContainer)
         u.isFree == true -> Tag("Free", color = s.match, background = s.matchTint)
+        u.playActive() -> Tag(if (u.playWillRenew == false) "Play · cancelled" else "Google Play", color = s.match, background = s.matchTint)
         u.paidActive() -> Tag("Pro", color = s.match, background = s.matchTint)
         u.emailVerified == false -> Tag("Unverified", color = s.alert, background = s.alertTint)
         else -> Unit
@@ -391,7 +253,8 @@ private fun UserSheet(u: AdminUser, onDismiss: () -> Unit, onChanged: () -> Unit
                     UserBadge(u)
                     Tag(if (u.google == true) "Google sign-in" else "Email sign-in")
                     Tag(if (u.hasCv == true) "Has CV" else "No CV")
-                    u.paidUntil?.let { Tag("Paid until ${Dates.short(it)}") }
+                    u.playUntil?.let { Tag("Play until ${Dates.short(it)}") }
+                    u.paidUntil?.let { Tag("Days until ${Dates.short(it)}") }
                     u.lastLogin?.let { Tag("Last seen ${Dates.ago(it)}") }
                 }
                 if (busy) { Spacer(Modifier.height(10.dp)); androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -400,6 +263,13 @@ private fun UserSheet(u: AdminUser, onDismiss: () -> Unit, onChanged: () -> Unit
             AdminAction("Add ${container.plan.value?.planDays ?: 30} days of Pro", Icons.Outlined.CheckCircle) { patch("Days added", "extend_days" to (container.plan.value?.planDays ?: 30)) }
             AdminAction(if (u.isFree == true) "Remove free access" else "Give free Pro access", Icons.Outlined.CheckCircle) { patch("Updated", "is_free" to (u.isFree != true)) }
             if (u.emailVerified == false) AdminAction("Mark email as verified", Icons.Outlined.CheckCircle) { patch("Verified", "email_verified" to true) }
+            AdminAction("Re-check Google Play subscription", Icons.Outlined.History) {
+                busy = true
+                scope.launch {
+                    try { container.api.adminSyncPlay(u.id); context.toast("Google Play status refreshed"); onChanged() }
+                    catch (e: Exception) { context.toast(e.userMessage()) } finally { busy = false }
+                }
+            }
             AdminAction("Sign out on all devices", Icons.Outlined.History) { patch("Signed out everywhere", "logout_everywhere" to true) }
             if (!me) {
                 AdminAction(if (u.role == "admin") "Remove admin role" else "Make admin", Icons.Outlined.Settings) { patch("Role changed", "role" to if (u.role == "admin") "user" else "admin") }
@@ -450,7 +320,7 @@ fun AdminSettingsScreen(nav: NavController) {
     LaunchedEffect(state) { if (state is Load.Ready && form == null) form = state.data }
 
     Scaffold(topBar = {
-        BackTopBar("Pricing & payments", onBack = { nav.popBackStack() }) {
+        BackTopBar("Access settings", onBack = { nav.popBackStack() }) {
             TextButton(enabled = form != null && !busy, onClick = {
                 val f = form ?: return@TextButton
                 busy = true; error = null
@@ -480,32 +350,13 @@ fun AdminSettingsScreen(nav: NavController) {
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AppTextField(f.pricePkr.toString(), { v -> v.filter(Char::isDigit).take(7).toIntOrNull()?.let { form = f.copy(pricePkr = it) } ?: run { if (v.isEmpty()) form = f.copy(pricePkr = 0) } }, "Price (Rs)", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
-                    AppTextField(f.planDays.toString(), { v -> v.filter(Char::isDigit).take(4).toIntOrNull()?.let { form = f.copy(planDays = it) } }, "Plan days", keyboardType = KeyboardType.Number, modifier = Modifier.weight(1f))
-                }
+                Banner("Pro is a Google Play subscription. Its real price and period are set in Play Console → Monetize → Subscriptions.")
+                Spacer(Modifier.height(12.dp))
+                AppTextField(f.pricePkr.toString(), { v -> v.filter(Char::isDigit).take(7).toIntOrNull()?.let { form = f.copy(pricePkr = it) } ?: run { if (v.isEmpty()) form = f.copy(pricePkr = 0) } }, "Price shown on the website (Rs / month)", keyboardType = KeyboardType.Number, supporting = "Keep it equal to the Play Console price")
+                Spacer(Modifier.height(10.dp))
+                AppTextField(f.planDays.toString(), { v -> v.filter(Char::isDigit).take(4).toIntOrNull()?.let { form = f.copy(planDays = it) } }, "Default days for “Add days”", keyboardType = KeyboardType.Number)
                 Spacer(Modifier.height(10.dp))
                 AppTextField(f.aiDailyLimit.toString(), { v -> v.filter(Char::isDigit).take(4).toIntOrNull()?.let { form = f.copy(aiDailyLimit = it) } }, "AI uses per user per day", keyboardType = KeyboardType.Number)
-                Head("Easypaisa")
-                AppTextField(f.easypaisa.title, { form = f.copy(easypaisa = f.easypaisa.copy(title = it)) }, "Account title")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.easypaisa.number, { form = f.copy(easypaisa = f.easypaisa.copy(number = it)) }, "Number", keyboardType = KeyboardType.Phone)
-                Head("JazzCash")
-                AppTextField(f.jazzcash.title, { form = f.copy(jazzcash = f.jazzcash.copy(title = it)) }, "Account title")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.jazzcash.number, { form = f.copy(jazzcash = f.jazzcash.copy(number = it)) }, "Number", keyboardType = KeyboardType.Phone)
-                Head("Bank transfer")
-                AppTextField(f.bank.bank, { form = f.copy(bank = f.bank.copy(bank = it)) }, "Bank")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.bank.title, { form = f.copy(bank = f.bank.copy(title = it)) }, "Account title")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.bank.accountNumber, { form = f.copy(bank = f.bank.copy(accountNumber = it)) }, "Account number")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.bank.iban, { form = f.copy(bank = f.bank.copy(iban = it)) }, "IBAN")
-                Spacer(Modifier.height(8.dp))
-                AppTextField(f.bank.branch, { form = f.copy(bank = f.bank.copy(branch = it)) }, "Branch")
-                Head("Instructions shown on the payment page")
-                AppTextField(f.paymentInstructions, { form = f.copy(paymentInstructions = it.take(1000)) }, "Optional note", singleLine = false, minLines = 3)
                 Spacer(Modifier.height(32.dp))
             }
         }

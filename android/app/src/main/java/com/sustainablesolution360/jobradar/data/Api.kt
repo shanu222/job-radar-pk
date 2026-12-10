@@ -181,51 +181,25 @@ class Api(private val tokenProvider: () -> String?, private val onUnauthorized: 
 
     // ── Billing ─────────────────────────────────────────────────────────────
     suspend fun plan(): Plan = get("/api/billing/plan")
-    suspend fun myPayments(): List<Payment> = get<PaymentsEnvelope>("/api/billing/payments").payments
-
-    suspend fun submitPayment(method: String, txnId: String, sender: String, fileName: String, mime: String, bytes: ByteArray): Payment {
-        val body = MultipartBody.Builder().setType(MultipartBody.FORM)
-            .addFormDataPart("method", method)
-            .addFormDataPart("txn_id", txnId)
-            .addFormDataPart("sender_number", sender)
-            .addFormDataPart("screenshot", fileName, bytes.toRequestBody(mime.toMediaType()))
-            .build()
-        val obj = AppJson.parseToJsonElement(raw("POST", "/api/billing/payments", body = body)).jsonObject
-        return AppJson.decodeFromJsonElement(Payment.serializer(), obj["payment"]!!)
-    }
+    /** Asks the backend to re-read this account's Google Play subscription from RevenueCat. */
+    suspend fun syncBilling(): User = AppJson.decodeFromString(UserEnvelope.serializer(), raw("POST", "/api/billing/sync")).user
 
     // ── Admin ───────────────────────────────────────────────────────────────
     suspend fun adminOverview(): AdminOverview = get("/api/admin/overview")
-    suspend fun adminPayments(status: String?): List<Payment> = get<PaymentsEnvelope>("/api/admin/payments", mapOf("status" to status)).payments
-    fun screenshotUrl(paymentId: Int): String = url("/api/admin/payments/$paymentId/screenshot").toString()
-
-    suspend fun reviewPayment(id: Int, approve: Boolean, note: String?, days: Int?) {
-        send<JsonObject>("POST", "/api/admin/payments/$id/review", buildJsonObject {
-            put("action", if (approve) "approve" else "reject")
-            if (!note.isNullOrBlank()) put("note", note)
-            if (approve && days != null) put("days", days)
-        })
-    }
-
     suspend fun adminUsers(q: String, filter: String?, page: Int): AdminUsers =
         get("/api/admin/users", mapOf("q" to q, "filter" to filter, "page" to page))
 
     suspend fun adminPatchUser(id: Int, patch: JsonObject) { send<JsonObject>("PATCH", "/api/admin/users/$id", patch) }
     suspend fun adminDeleteUser(id: Int) { raw("DELETE", "/api/admin/users/$id") }
+    suspend fun adminSyncPlay(id: Int) { raw("POST", "/api/admin/users/$id/sync-play") }
 
     suspend fun adminSettings(): AdminSettings = get<AdminSettingsEnvelope>("/api/admin/settings").settings
 
+    /** Only the settings that still apply: Pro's price lives in Play Console now. */
     suspend fun adminSaveSettings(s: AdminSettings): AdminSettings = send<AdminSettingsEnvelope>("PUT", "/api/admin/settings", buildJsonObject {
         put("global_free", s.globalFree)
         put("price_pkr", s.pricePkr)
         put("plan_days", s.planDays)
-        putJsonObject("easypaisa") { put("title", s.easypaisa.title); put("number", s.easypaisa.number) }
-        putJsonObject("jazzcash") { put("title", s.jazzcash.title); put("number", s.jazzcash.number) }
-        putJsonObject("bank") {
-            put("title", s.bank.title); put("bank", s.bank.bank); put("accountNumber", s.bank.accountNumber)
-            put("iban", s.bank.iban); put("branch", s.bank.branch)
-        }
-        put("payment_instructions", s.paymentInstructions)
         put("ai_daily_limit", s.aiDailyLimit)
     }).settings
 

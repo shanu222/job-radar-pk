@@ -132,7 +132,7 @@ fun CvScreen(nav: NavController) {
                     } else Button(onClick = {
                         if (!active) nav.navigate(Routes.BILLING)
                         else picker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"))
-                    }) { Text(if (active) "Choose file" else if (BuildConfig.IN_APP_PAYMENTS) "Unlock with Pro" else "Pro feature") }
+                    }) { Text(if (active) "Choose file" else "Get JobRadar Pro") }
                 }
             }
             done?.let { Spacer(Modifier.height(12.dp)); Banner(it, tone = BannerTone.Good, action = "See matches", onAction = { nav.navigate(Routes.MATCHES) }) }

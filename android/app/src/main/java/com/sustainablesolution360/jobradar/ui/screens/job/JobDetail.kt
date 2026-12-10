@@ -283,7 +283,7 @@ private fun JobBody(job: Job, modifier: Modifier, pro: Boolean, hasCv: Boolean, 
                 Column(Modifier.weight(1f)) {
                     Text("AI career tools", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (!pro) "For Pro accounts: an honest fit check and a tailored cover letter for this job."
+                        if (!pro) "Pro: an honest fit check and a tailored cover letter for this job."
                         else if (!hasCv) "Upload your CV to use these." else "Based on your CV and this advertisement.",
                         style = MaterialTheme.typography.bodySmall, color = s.inkSoft,
                     )

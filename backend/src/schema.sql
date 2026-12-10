@@ -189,3 +189,10 @@ CREATE TABLE IF NOT EXISTS email_verification_codes (
   sent_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   attempts   INT NOT NULL DEFAULT 0
 );
+
+-- Google Play subscriptions (via RevenueCat). Kept apart from paid_until, which admins set by hand,
+-- so a Play sync never removes days an admin granted.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS play_until TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS play_product TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS play_will_renew BOOLEAN;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS play_synced_at TIMESTAMPTZ;

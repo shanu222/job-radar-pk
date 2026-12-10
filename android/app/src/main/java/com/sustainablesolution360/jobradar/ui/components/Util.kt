@@ -128,3 +128,9 @@ fun MarkdownText(md: String, modifier: Modifier = Modifier) {
         }
     }
 }
+
+tailrec fun Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
