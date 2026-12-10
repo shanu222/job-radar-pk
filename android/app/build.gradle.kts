@@ -45,6 +45,21 @@ android {
         }
     }
 
+    // play  = Google Play build. Play's Payments policy doesn't allow Easypaisa/JazzCash/bank payment for in-app
+    //         features in Pakistan, so this build has no payment form: users who already have Pro get it here.
+    // direct = APK shared from the website/WhatsApp, with the in-app Easypaisa/JazzCash/bank payment form.
+    flavorDimensions += "store"
+    productFlavors {
+        create("play") {
+            dimension = "store"
+            buildConfigField("boolean", "IN_APP_PAYMENTS", "false")
+        }
+        create("direct") {
+            dimension = "store"
+            buildConfigField("boolean", "IN_APP_PAYMENTS", "true")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true

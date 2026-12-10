@@ -126,8 +126,8 @@ fun ProfileScreen(nav: NavController) {
                     when {
                         user.access.active -> "Active"
                         plan?.globalFree == true -> "Free for everyone right now"
-                        plan != null -> "Rs ${"%,d".format(plan!!.pricePkr)} / ${plan!!.planDays} days"
-                        else -> null
+                        plan != null && BuildConfig.IN_APP_PAYMENTS -> "Rs ${"%,d".format(plan!!.pricePkr)} / ${plan!!.planDays} days"
+                        else -> "Not active"
                     },
                     Icons.Outlined.WorkspacePremium, onClick = { nav.navigate(Routes.BILLING) },
                 )

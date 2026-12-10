@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import com.sustainablesolution360.jobradar.BuildConfig
 import com.sustainablesolution360.jobradar.data.Dates
 import com.sustainablesolution360.jobradar.data.model.Payment
 import com.sustainablesolution360.jobradar.data.model.Plan
@@ -95,7 +96,7 @@ fun BillingScreen(nav: NavController) {
         payments = runCatching { container.api.myPayments() }.getOrDefault(emptyList())
     }
 
-    Scaffold(topBar = { BackTopBar("Pro plan", onBack = { nav.popBackStack() }) }) { pad ->
+    Scaffold(topBar = { BackTopBar("JobRadar Pro", onBack = { nav.popBackStack() }) }) { pad ->
         val p = plan
         if (p == null || payments == null) { CenteredLoader(Modifier.padding(pad)); return@Scaffold }
         val pending = payments!!.firstOrNull { it.status == "pending" }
@@ -114,7 +115,8 @@ fun BillingScreen(nav: NavController) {
                         }
                     }
                 }
-                else -> PayForm(p, active, onDone = { reloadKey++ })
+                BuildConfig.IN_APP_PAYMENTS -> PayForm(p, active, onDone = { reloadKey++ })
+                !active -> Banner("JobRadar Pro can’t be bought in this app. If your account already has Pro, it unlocks here automatically.")
             }
             if (payments!!.isNotEmpty()) {
                 Spacer(Modifier.height(20.dp))
@@ -130,7 +132,7 @@ fun BillingScreen(nav: NavController) {
                 }
             }
             Spacer(Modifier.height(16.dp))
-            Text("Questions about a payment? Message us on WhatsApp.", style = MaterialTheme.typography.bodySmall, color = JR.signals.inkSoft)
+            Text(if (BuildConfig.IN_APP_PAYMENTS) "Questions about a payment? Message us on WhatsApp." else "Questions about your account? Message us on WhatsApp.", style = MaterialTheme.typography.bodySmall, color = JR.signals.inkSoft)
             val ctx = LocalContext.current
             androidx.compose.material3.TextButton(onClick = { ctx.whatsappSupport() }) { Text("WhatsApp support") }
             Spacer(Modifier.height(24.dp))
@@ -143,10 +145,10 @@ private fun PlanCard(p: Plan, reason: String?, paidUntil: String?) {
     Surface(shape = MaterialTheme.shapes.large, color = JR.signals.hero) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text("JobRadar Pro", style = MaterialTheme.typography.titleMedium, color = JR.signals.onHero.copy(alpha = 0.8f))
-            Row(verticalAlignment = Alignment.Bottom) {
+            if (BuildConfig.IN_APP_PAYMENTS) Row(verticalAlignment = Alignment.Bottom) {
                 Text("Rs ${"%,d".format(p.pricePkr)}", style = MaterialTheme.typography.displaySmall, color = JR.signals.onHero)
                 Text(" / ${p.planDays} days", style = MaterialTheme.typography.titleMedium, color = JR.signals.onHero.copy(alpha = 0.8f), modifier = Modifier.padding(bottom = 6.dp))
-            }
+            } else Text("Everything in Free, plus:", style = MaterialTheme.typography.headlineSmall, color = JR.signals.onHero)
             Spacer(Modifier.height(10.dp))
             listOf(
                 "Upload your CV — skills and experience read automatically",

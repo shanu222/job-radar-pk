@@ -55,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -153,9 +154,11 @@ private fun RadarArt(modifier: Modifier) {
 @Composable
 private fun Welcome(onSignIn: () -> Unit, onSignUp: () -> Unit) {
     val s = JR.signals
+    com.sustainablesolution360.jobradar.ui.theme.LightStatusBarIcons()
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Box(
             Modifier.fillMaxWidth().weight(1f)
+                .clipToBounds()
                 .background(Brush.verticalGradient(listOf(Color(0xFF0E2A52), Color(0xFF1B4A8A)))),
         ) {
             RadarArt(Modifier.fillMaxSize().padding(top = 40.dp))

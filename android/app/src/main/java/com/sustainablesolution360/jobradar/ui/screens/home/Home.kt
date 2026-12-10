@@ -50,6 +50,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.sustainablesolution360.jobradar.BuildConfig
 import com.sustainablesolution360.jobradar.data.AppContainer
 import com.sustainablesolution360.jobradar.data.model.Job
 import com.sustainablesolution360.jobradar.data.model.Stats
@@ -137,6 +138,7 @@ fun HomeScreen(nav: NavController) {
     val context = LocalContext.current
 
     LaunchedEffect(user?.access?.active, user?.hasCv) { if (!s.loading) vm.refresh() }
+    com.sustainablesolution360.jobradar.ui.theme.LightStatusBarIcons()
 
     PullToRefreshBox(isRefreshing = s.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
@@ -262,6 +264,8 @@ private fun ProCard(
     onOpenMatches: () -> Unit, onUploadCv: () -> Unit, onUpgrade: () -> Unit, onJob: (Int) -> Unit,
 ) {
     val active = user?.access?.active == true
+    // Play build: nothing to buy in the app, so non-Pro users don't see an upsell
+    if (!active && !freeForAll && !BuildConfig.IN_APP_PAYMENTS) return
     when {
         active && user?.hasCv == true -> {
             SectionHeader("Best matches for your CV", subtitle = "Ranked by how well you fit", action = "See all", onAction = onOpenMatches)

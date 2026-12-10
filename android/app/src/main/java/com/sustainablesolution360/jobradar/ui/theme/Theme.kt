@@ -130,11 +130,14 @@ fun JobRadarTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () ->
     }
     val view = LocalView.current
     if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as? Activity)?.window ?: return@SideEffect
-            val c = WindowCompat.getInsetsController(window, view)
-            c.isAppearanceLightStatusBars = !dark
-            c.isAppearanceLightNavigationBars = !dark
+        // Runs before screens' own LightStatusBarIcons effects (parents are applied first)
+        androidx.compose.runtime.DisposableEffect(dark) {
+            (view.context as? Activity)?.window?.let { window ->
+                val c = WindowCompat.getInsetsController(window, view)
+                c.isAppearanceLightStatusBars = !dark
+                c.isAppearanceLightNavigationBars = !dark
+            }
+            onDispose { }
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalSignals provides if (dark) DarkSignals else LightSignals) {
@@ -149,4 +152,18 @@ fun JobRadarTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () ->
 
 object JR {
     val signals: Signals @Composable get() = LocalSignals.current
+}
+
+/** While on screen, status-bar icons are light (for screens with a dark navy header). */
+@Composable
+fun LightStatusBarIcons() {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val window = (view.context as? Activity)?.window
+        val c = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = c?.isAppearanceLightStatusBars
+        c?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) c.isAppearanceLightStatusBars = before }
+    }
 }

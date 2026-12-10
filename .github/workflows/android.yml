@@ -56,15 +56,15 @@ jobs:
             -PversionCode=${{ github.event.inputs.versionCode || '1' }} \
             -PversionName=${{ github.event.inputs.versionName || '1.0.0' }} \
             -PgoogleWebClientId="$GOOGLE_WEB_CLIENT_ID" \
-            assembleRelease bundleRelease 2>&1 | tee ../build.log
+            assemblePlayRelease assembleDirectRelease bundlePlayRelease 2>&1 | tee ../build.log
 
       - name: Collect outputs (unsigned; signed afterwards with the upload key)
         if: always()
         run: |
           mkdir -p ../out/tools
-          cp app/build/outputs/apk/release/*.apk ../out/ 2>/dev/null || true
-          cp app/build/outputs/bundle/release/*.aab ../out/ 2>/dev/null || true
-          cp app/build/outputs/mapping/release/mapping.txt ../out/ 2>/dev/null || true
+          find app/build/outputs/apk -name '*.apk' -exec cp {} ../out/ \; 2>/dev/null || true
+          find app/build/outputs/bundle -name '*.aab' -exec cp {} ../out/ \; 2>/dev/null || true
+          cp app/build/outputs/mapping/playRelease/mapping.txt ../out/mapping-play.txt 2>/dev/null || true
           cp ../build.log ../out/ 2>/dev/null || true
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           cp $BT/zipalign $BT/lib/apksigner.jar ../out/tools/ || true
@@ -108,7 +108,7 @@ jobs:
           keytool -genkeypair -keystore t.jks -storepass testtest -keypass testtest -alias t -keyalg RSA -keysize 2048 -validity 100 -dname "CN=test"
           export LD_LIBRARY_PATH=out/tools
           chmod +x out/tools/zipalign
-          out/tools/zipalign -p -f 4 out/app-release-unsigned.apk aligned.apk
+          out/tools/zipalign -p -f 4 out/app-play-release-unsigned.apk aligned.apk
           java -jar out/tools/apksigner.jar sign --ks t.jks --ks-pass pass:testtest --out test.apk aligned.apk
       - name: Enable KVM
         run: |

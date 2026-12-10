@@ -7,7 +7,7 @@ export default function Privacy() {
     <div className="mx-auto max-w-3xl px-4 py-10 leading-relaxed sm:px-6">
       <h1 className="font-display text-3xl font-bold">Privacy Policy</h1>
       <p className="mt-2 text-ink-soft">Last updated: 11 December 2026</p>
-      <p className="mt-6">JobRadar PK (the website and the Android app) is operated by Resilience Technologies Labs (SMC-Private) Limited / Sustainable Solution 360, Islamabad, Pakistan (“we”). This policy explains what we collect, why, and the choices you have.</p>
+      <p className="mt-6">JobRadar PK (the website and the Android app) is operated by Resilience Technologies Labs (SMC-Private) Limited / Sustainable Solution 360, Islamabad, Pakistan (“we”). This policy explains what we collect, why, and the choices you have. JobRadar PK is an independent service and is not affiliated with any government body or employer.</p>
 
       <H>What we collect</H>
       <ul className="mt-3 list-disc space-y-2 pl-6">
@@ -46,7 +46,7 @@ export default function Privacy() {
       </ul>
 
       <H>Children</H>
-      <p className="mt-3">JobRadar PK is meant for job seekers aged 16 and over and is not directed at children.</p>
+      <p className="mt-3">JobRadar PK is meant for job seekers aged 18 and over and is not directed at children.</p>
 
       <H>Contact</H>
       <p className="mt-3">Email <a className="text-brand underline" href="mailto:shahnawaz@sustainablesolution360.com">shahnawaz@sustainablesolution360.com</a> or WhatsApp +92 340 3318127.</p>

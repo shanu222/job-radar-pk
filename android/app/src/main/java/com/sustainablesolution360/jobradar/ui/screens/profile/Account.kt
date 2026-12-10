@@ -132,7 +132,7 @@ fun CvScreen(nav: NavController) {
                     } else Button(onClick = {
                         if (!active) nav.navigate(Routes.BILLING)
                         else picker.launch(arrayOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain"))
-                    }) { Text(if (active) "Choose file" else "Unlock with Pro") }
+                    }) { Text(if (active) "Choose file" else if (BuildConfig.IN_APP_PAYMENTS) "Unlock with Pro" else "Pro feature") }
                 }
             }
             done?.let { Spacer(Modifier.height(12.dp)); Banner(it, tone = BannerTone.Good, action = "See matches", onAction = { nav.navigate(Routes.MATCHES) }) }
@@ -345,7 +345,7 @@ fun AboutScreen(nav: NavController) {
     Scaffold(topBar = { BackTopBar("Help & contact", onBack = { nav.popBackStack() }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             Text(
-                "JobRadar PK collects government, private, NGO and remote jobs from official commission websites, ReliefWeb, Google Jobs and trusted remote boards, every 3 hours. We always link to the original advertisement — apply there.",
+                "JobRadar PK collects government, private, NGO and remote jobs from public commission websites, ReliefWeb, Google Jobs and trusted remote boards, every 3 hours. We always link to the original advertisement — apply there.\n\nJobRadar PK is an independent service. It is not affiliated with, endorsed by or acting for the Government of Pakistan, FPSC, PPSC, NTS or any other public body or employer.",
                 style = MaterialTheme.typography.bodyMedium, color = JR.signals.inkSoft, modifier = Modifier.padding(20.dp),
             )
             SettingsGroup("Contact us") {

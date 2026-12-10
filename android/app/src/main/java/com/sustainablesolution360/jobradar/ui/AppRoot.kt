@@ -126,6 +126,7 @@ fun AppRoot(pendingLink: StateFlow<AppLink?>, onLinkConsumed: () -> Unit) {
     val container = LocalContainer.current
     val state by container.session.state.collectAsState()
 
+    androidx.compose.material3.Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
     AnimatedContent(
         targetState = when (val s = state) {
             SessionState.Loading -> 0
@@ -141,6 +142,7 @@ fun AppRoot(pendingLink: StateFlow<AppLink?>, onLinkConsumed: () -> Unit) {
             2 -> CompleteProfileScreen()
             else -> MainApp(pendingLink, onLinkConsumed)
         }
+    }
     }
 }
 
