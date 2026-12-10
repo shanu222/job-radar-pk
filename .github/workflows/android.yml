@@ -123,7 +123,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          script: adb install -r test.apk && python3 .github/scripts/smoke.py shots 2>&1 | tee shots/smoke.log; test ${PIPESTATUS[0]} -eq 0
+          script: mkdir -p shots && adb install -r test.apk && python3 .github/scripts/smoke.py shots > shots/smoke.log 2>&1; r=$?; cat shots/smoke.log; exit $r
       - name: Publish screenshots
         if: always()
         run: |
