@@ -1,0 +1,11 @@
+screenshot 01_welcome
+tapped Create free account
+screenshot 02_signup
+NOT FOUND: Country you live in
+tapped Sign in
+edit fields: [(63, 498, 1017, 666), (63, 698, 1017, 866)]
+tapped Sign in
+OK: live API answered the login with a readable error
+screenshot 04_signin_error
+screenshot 05_dark
+SMOKE PASSED
