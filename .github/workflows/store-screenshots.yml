@@ -1,0 +1,82 @@
+name: Store screenshots
+
+# Runs the real backend (with live public job sources) and the debug app on an emulator,
+# signs in to a demo Pro account and captures the main screens for the Google Play listing.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/store-screenshots.yml', '.github/scripts/store_*.py']
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: pg, POSTGRES_DB: jobradar }
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:pg@localhost:5432/jobradar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+
+      - name: Start backend (live job sources)
+        working-directory: backend
+        env:
+          JWT_SECRET: store-screenshots-only
+          RUN_INGEST_ON_BOOT: 'true'
+          FRONTEND_URL: http://localhost:3000
+          RAPIDAPI_KEY: ''
+        run: |
+          npm ci --no-audit --no-fund
+          nohup node src/index.js > ../backend.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf localhost:4000/api/jobs/stats >/dev/null && break; sleep 2; done
+          tail -5 ../backend.log
+
+      - name: Build debug app pointed at the local backend
+        working-directory: android
+        run: |
+          gradle wrapper --gradle-version 8.14.3 --distribution-type bin
+          ./gradlew --no-daemon -PapiUrl=http://10.0.2.2:4000 -PwebUrl=https://job-radar-pk.vercel.app assembleDebug
+          cp app/build/outputs/apk/debug/*.apk ../app-debug.apk
+
+      - name: Seed demo account and wait for jobs
+        run: mkdir -p shots && python3 .github/scripts/store_seed.py
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: adb install -r app-debug.apk && python3 .github/scripts/store_shots.py shots
+
+      - name: Publish screenshots
+        if: always()
+        run: |
+          cp backend.log shots/ 2>/dev/null || true
+          cd shots && rm -f ids.json
+          git init -q && git checkout -q -b store-screenshots-output
+          git config user.name "github-actions" && git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "Store screenshots ${{ github.sha }} (${{ job.status }})" || exit 0
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-screenshots-output
