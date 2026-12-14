@@ -68,7 +68,7 @@ link("jobradar://job/tab/matches"); shot("07_matches", 8)
 link(f"jobradar://job/{ids['match']}"); shot("08_match_detail", 7)
 link("jobradar://job/tab/home")
 if tap_text("Profile", last=True): shot("09_profile", 5)
-if tap_text("Pro", exact=False, timeout=8): shot("10_pro", 5)
+if tap_text("My CV", timeout=8): shot("10_my_cv", 5)
 
 adb("shell", "cmd", "uimode", "night", "yes"); time.sleep(3)
 link("jobradar://job/tab/home"); shot("11_dark_home", 7)

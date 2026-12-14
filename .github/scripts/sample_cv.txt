@@ -1,23 +1,22 @@
 Ayesha Khan
-Civil Engineer | Islamabad, Pakistan | ayesha.khan.demo@example.com
+Full-Stack Developer | Lahore, Pakistan | ayesha.khan.demo@example.com
 
 PROFILE
-Civil engineer with 4 years of experience in structural design, site supervision and project management
-for public infrastructure and housing projects. Registered engineer with the Pakistan Engineering Council.
+Full-stack software engineer with 4 years of experience building web applications with React, Next.js,
+Node.js and TypeScript. Comfortable owning features end to end, from database design to UI, in remote teams.
 
 EXPERIENCE
-Site Engineer, Northfield Builders (Pvt) Ltd, Rawalpindi, 2022 to present
-- Supervised construction of reinforced concrete buildings and road works worth PKR 900 million.
-- Prepared bills of quantities, cost estimates and progress reports; managed subcontractors and quality control.
-- Used AutoCAD, ETABS, SAP2000 and Primavera P6 for design checks and scheduling.
+Software Engineer, Northfield Digital (Pvt) Ltd, Lahore, 2022 to present
+- Built customer dashboards in React, Next.js and TypeScript used by 40,000 monthly users.
+- Designed REST APIs in Node.js and Express with PostgreSQL; added Redis caching and background jobs.
+- Set up CI/CD with GitHub Actions and Docker; deployed to AWS and Vercel.
 
-Junior Engineer (Internship), Capital Development Authority, Islamabad, 2021
-- Assisted in surveying, drawings review and contract documentation for water supply and drainage schemes.
+Junior Web Developer, Bluepine Studio, Lahore, 2021 to 2022
+- Developed responsive websites with JavaScript, HTML, CSS and Tailwind; integrated payment and email APIs.
 
 EDUCATION
-B.E. Civil Engineering, NUST Islamabad, 2021
+BS Computer Science, University of the Punjab, 2021
 
 SKILLS
-Structural design, AutoCAD, ETABS, SAP2000, Primavera P6, MS Project, quantity surveying, cost estimation,
-construction management, site supervision, quality control, contract management, project management,
-disaster risk reduction, GIS, report writing, MS Excel, English, Urdu
+JavaScript, TypeScript, React, Next.js, Node.js, Express, PostgreSQL, MongoDB, Redis, REST APIs, GraphQL,
+Docker, AWS, GitHub Actions, Tailwind CSS, Python, Git, Agile, English, Urdu

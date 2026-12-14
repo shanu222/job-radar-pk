@@ -34,8 +34,11 @@ while time.time() < end:
     if int(runs or 0) >= 4 and n >= 40 and time.time() > end - 600: break
     time.sleep(20)
 
+# Drop generic "Jobs in <city>" roundup posts so the demo feed shows real openings
+print("pruned:", psql("WITH d AS (DELETE FROM jobs WHERE title ~* '^(latest )?(jobs|vacancies) (in|at) ' OR title ~* 'jobs 20[0-9][0-9]$' RETURNING 1) SELECT count(*) FROM d"))
+
 # 2. Demo account with Pro, verified, Islamabad domicile
-r = call("POST", "/auth/register", {"email": EMAIL, "password": PASSWORD, "name": "Ayesha Khan", "country": "PK", "domicile": "ict"})
+r = call("POST", "/auth/register", {"email": EMAIL, "password": PASSWORD, "name": "Ayesha Khan", "country": "PK", "domicile": "punjab"})
 psql(f"UPDATE users SET is_free = TRUE, email_verified = TRUE WHERE email = '{EMAIL}'")
 tok = call("POST", "/auth/login", {"email": EMAIL, "password": PASSWORD})["token"]
 
@@ -49,7 +52,8 @@ print("cv:", str(call("POST", "/me/cv", raw=body, token=tok, ctype=f"multipart/f
 m = call("GET", "/me/matches", token=tok)
 matches = m.get("jobs") or m.get("matches") or m.get("items") or []
 print("matches:", len(matches))
-ids = [j["id"] for j in matches[:12] if isinstance(j, dict) and "id" in j]
+clean = [j for j in matches if isinstance(j, dict) and "jobz" not in (j.get("company") or "").lower()]
+ids = [j["id"] for j in (clean or matches)[:12]]
 govt = psql("SELECT id FROM jobs WHERE category='govt' AND deadline >= current_date + 2 ORDER BY length(coalesce(description,'')) DESC LIMIT 5").split()
 more = psql("SELECT id FROM jobs WHERE deadline BETWEEN current_date AND current_date + 6 ORDER BY deadline LIMIT 10").split()
 pool = list(dict.fromkeys(ids + [int(x) for x in govt] + [int(x) for x in more]))
@@ -57,7 +61,7 @@ statuses = ["saved", "saved", "saved", "applied", "applied", "interview", "saved
 for jid, st in zip(pool, statuses):
     call("POST", f"/me/saved/{jid}", {}, token=tok)
     if st != "saved": call("PATCH", f"/me/saved/{jid}", {"status": st}, token=tok)
-detail = int(govt[0]) if govt else pool[0]
+detail = ids[1] if len(ids) > 1 else (int(govt[0]) if govt else pool[0])
 os.makedirs("shots", exist_ok=True)
 json.dump({"email": EMAIL, "password": PASSWORD, "detail": detail, "match": ids[0] if ids else detail}, open("shots/ids.json", "w"))
 print("ready", open("shots/ids.json").read())
