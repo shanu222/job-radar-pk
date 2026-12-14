@@ -1,0 +1,20 @@
+JobRadar API on :4000
+[pkgov] fpsc: fetch failed
+[pkgov] ppsc: fetch failed
+[pkgov] kppsc: 404 Not Found for https://www.kppsc.gov.pk/advertisements
+[pkgov] spsc: 404 Not Found for https://spsc.gos.pk/advertisements
+[pkgov] bpsc: 0 rows
+[pkgov] nts: 0 rows
+[pkgov] pts: 2 rows
+[pkgov] ots: 2 rows
+[pkgov] etea: 7 rows
+[pkgov] njp: fetch failed
+[pkgov] jobzpk: 248 rows
+[ingest] pkgov: 259 fetched, 236 upserted (53592ms)
+[ingest] remotive: 12 fetched, 12 upserted (120ms)
+[ingest] remoteok: 100 fetched, 100 upserted (855ms)
+[ingest] arbeitnow: 900 fetched, 900 upserted (3169ms)
+[ingest] jobicy: 100 fetched, 100 upserted (417ms)
+[ingest] himalayas: 20 fetched, 20 upserted (127ms)
+[ingest] rss: 871 fetched, 864 upserted (5688ms)
+[auth] email not configured; skipping verification for 1
