@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JobRadar PK</string>
+    <string name="channel_deadlines">Deadline reminders</string>
+    <string name="channel_deadlines_desc">Saved jobs that are about to close</string>
+    <string name="channel_matches">New matches</string>
+    <string name="channel_matches_desc">New jobs that fit your CV</string>
+    <string name="shortcut_search">Search jobs</string>
+    <string name="shortcut_deadlines">Deadlines</string>
+    <string name="shortcut_tracker">My tracker</string>
+</resources>

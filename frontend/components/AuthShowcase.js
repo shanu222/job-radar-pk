@@ -25,7 +25,7 @@ export default function AuthShowcase({ compact = false }) {
     api('/api/jobs/stats', { auth: false }).then(setStats).catch(() => {});
     api('/api/billing/plan', { auth: false }).then(setPlan).catch(() => {});
   }, []);
-  const price = plan ? `Rs ${plan.price_pkr.toLocaleString()}` : 'Rs 1,000';
+  const price = plan ? `Rs ${plan.price_pkr.toLocaleString()}` : 'Rs 1,000'; // shown as "from" — the real price comes from Google Play
 
   return (
     <div className={compact ? '' : 'lg:pt-2'}>
@@ -89,7 +89,7 @@ export default function AuthShowcase({ compact = false }) {
           <p className="mt-0.5 text-ink-soft">Browse every job, see deadlines and get reminders for saved jobs.</p>
         </div>
         <div className="rounded-[8px] border border-brand/30 bg-brand-tint px-4 py-3">
-          <p className="font-semibold text-brand-dark">Pro, {price} a month</p>
+          <p className="font-semibold text-brand-dark">Pro, from {price} a month in the Android app</p>
           <p className="mt-0.5 text-ink-soft">CV matching, full advertisement summaries and AI cover letters.</p>
         </div>
       </div>

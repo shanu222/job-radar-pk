@@ -143,3 +143,18 @@ test('consolidated ads: the post that fits the CV is chosen', () => {
   const none = scoreWithPositions({ ...job, details: { positions: [{ title: 'Staff Nurse', qualification: 'Nursing' }, { title: 'Driver', qualification: 'Licence' }], requirements: [] } }, user);
   assert.equal(none.relevant, false);
 });
+
+test('RevenueCat ids and webhook auth', async () => {
+  const { userIdFromRc, rcAppUserId, webhookAuthorized } = await import('../src/lib/revenuecat.js');
+  assert.equal(rcAppUserId(42), 'jr_42');
+  assert.equal(userIdFromRc('jr_42'), 42);
+  assert.equal(userIdFromRc('$RCAnonymousID:abc'), null);
+  assert.equal(userIdFromRc('jr_4x'), null);
+  process.env.REVENUECAT_WEBHOOK_AUTH = 's3cret-value';
+  assert.equal(webhookAuthorized('s3cret-value'), true);
+  assert.equal(webhookAuthorized('Bearer s3cret-value'), true);
+  assert.equal(webhookAuthorized('wrong'), false);
+  assert.equal(webhookAuthorized(undefined), false);
+  delete process.env.REVENUECAT_WEBHOOK_AUTH;
+  assert.equal(webhookAuthorized('s3cret-value'), false);
+});

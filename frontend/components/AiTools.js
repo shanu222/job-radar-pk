@@ -35,7 +35,7 @@ export default function AiTools({ jobId }) {
     <div className="mt-5 border-t border-line pt-5 text-sm">
       <p className="flex items-center gap-2 font-semibold"><Wand2 size={16} className="text-brand" /> AI fit check & cover letter</p>
       <p className="mt-1 text-ink-soft">See how well you fit this job and get a tailored cover letter.</p>
-      <Link href="/billing" className="btn-primary mt-3 w-full">Unlock with Pro</Link>
+      <Link href="/billing" className="btn-primary mt-3 w-full">Get Pro in the Android app</Link>
     </div>
   );
   if (!user.has_cv) return null;

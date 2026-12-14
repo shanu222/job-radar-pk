@@ -11,6 +11,7 @@ import { runReminders } from '../jobs/reminders.js';
 import { plannedSearches, creditsUsed } from '../sources/jsearch.js';
 import { ALL_SOURCES } from '../sources/index.js';
 import { reviewPayment } from '../jobs/payments.js';
+import { syncPlay, revenueCatEnabled } from '../lib/revenuecat.js';
 
 const r = Router();
 r.use(requireAdmin);
@@ -22,7 +23,9 @@ r.get('/overview', wrap(async (_req, res) => {
   const { rows: [u] } = await query(`SELECT
       count(*)::int AS users,
       count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS new_week,
-      count(*) FILTER (WHERE paid_until > now())::int AS paying,
+      count(*) FILTER (WHERE paid_until > now() OR play_until > now())::int AS paying,
+      count(*) FILTER (WHERE play_until > now())::int AS play_subscribers,
+      count(*) FILTER (WHERE play_until > now() AND play_will_renew IS FALSE)::int AS play_cancelling,
       count(*) FILTER (WHERE is_free)::int AS free_users,
       count(*) FILTER (WHERE cv_text IS NOT NULL)::int AS with_cv,
       count(*) FILTER (WHERE disabled)::int AS disabled
@@ -35,7 +38,7 @@ r.get('/overview', wrap(async (_req, res) => {
   const { rows: [j] } = await query(`SELECT count(*)::int AS jobs, count(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS jobs_today FROM jobs`);
   const s = await getSettings();
   res.json({
-    users: u, payments: p, jobs: j, global_free: s.global_free,
+    users: u, payments: p, jobs: j, global_free: s.global_free, revenuecat: revenueCatEnabled(),
     ai: await aiAvailable(), email: await emailEnabled(), jsearch: await creditsUsed(),
   });
 }));
@@ -48,14 +51,15 @@ r.get('/users', wrap(async (req, res) => {
   const where = [];
   const params = [];
   if (q) { params.push(`%${q.toLowerCase()}%`); where.push(`(lower(email) LIKE $${params.length} OR lower(coalesce(name,'')) LIKE $${params.length})`); }
-  if (filter === 'paying') where.push('paid_until > now()');
+  if (filter === 'paying') where.push('(paid_until > now() OR play_until > now())');
+  if (filter === 'play') where.push('play_until > now()');
   if (filter === 'free') where.push('is_free');
   if (filter === 'admins') where.push(`role = 'admin'`);
   if (filter === 'disabled') where.push('disabled');
   if (filter === 'unverified') where.push('NOT email_verified');
   const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const { rows } = await query(
-    `SELECT id, email, name, role, is_free, paid_until, disabled, email_alerts, email_verified, google_uid IS NOT NULL AS google,
+    `SELECT id, email, name, role, is_free, paid_until, play_until, play_will_renew, disabled, email_alerts, email_verified, google_uid IS NOT NULL AS google,
             cv_text IS NOT NULL AS has_cv, skills, titles, created_at, last_login
        FROM users ${w} ORDER BY created_at DESC LIMIT 50 OFFSET ${(page - 1) * 50}`, params);
   const { rows: [{ count }] } = await query(`SELECT count(*)::int FROM users ${w}`, params);
@@ -95,6 +99,13 @@ r.patch('/users/:id', wrap(async (req, res) => {
   if (!rows[0]) return res.status(404).json({ error: 'User not found' });
   await audit(adminId(req), 'user.update', `user:${id}`, d);
   res.json({ user: await userView(rows[0]) });
+}));
+
+r.post('/users/:id/sync-play', wrap(async (req, res) => {
+  if (!revenueCatEnabled()) return res.status(400).json({ error: 'RevenueCat is not set up (REVENUECAT_SECRET_KEY on Railway)' });
+  const u = await syncPlay(Number(req.params.id));
+  if (!u) return res.status(404).json({ error: 'User not found' });
+  res.json({ user: await userView(u) });
 }));
 
 r.delete('/users/:id', wrap(async (req, res) => {

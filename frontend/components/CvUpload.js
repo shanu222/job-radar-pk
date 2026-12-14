@@ -36,7 +36,7 @@ export default function CvUpload({ onDone, compact }) {
       </button>
       <input ref={input} type="file" accept=".pdf,.docx,.txt" hidden onChange={(e) => upload(e.target.files[0])} />
       {error === 'PAYWALL'
-        ? <p className="mt-3 rounded-[6px] bg-amber-50 px-3 py-2 text-sm text-amber-900">CV matching is part of Pro. <a href="/billing" className="font-semibold underline">Upgrade with Easypaisa or JazzCash</a></p>
+        ? <p className="mt-3 rounded-[6px] bg-amber-50 px-3 py-2 text-sm text-amber-900">CV matching is part of Pro. <a href="/billing" className="font-semibold underline">Get Pro in the Android app</a></p>
         : error && <p className="mt-3 rounded-[6px] bg-danger-tint px-3 py-2 text-sm text-danger">{error}</p>}
     </div>
   );

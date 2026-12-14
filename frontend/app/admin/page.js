@@ -12,11 +12,12 @@ import { useDialog } from '@/components/Dialog';
 import { useToast } from '@/components/Toast';
 
 const TABS = [
-  ['overview', 'Overview', LayoutDashboard], ['payments', 'Payments', Wallet], ['users', 'Users', Users],
+  ['overview', 'Overview', LayoutDashboard], ['users', 'Users', Users], ['payments', 'Old payments', Wallet],
   ['settings', 'Settings', Settings], ['data', 'Jobs data', Database], ['audit', 'Audit log', ScrollText],
 ];
 const d10 = (s) => (s ? fmtDate(String(s).slice(0, 10)) : '—');
-const isActive = (u) => u.role === 'admin' || u.is_free || (u.paid_until && new Date(u.paid_until) > new Date());
+const future = (d) => d && new Date(d) > new Date();
+const isActive = (u) => u.role === 'admin' || u.is_free || future(u.paid_until) || future(u.play_until);
 
 function Stat({ label, value, sub, tone }) {
   return (
@@ -42,21 +43,23 @@ function Overview({ go }) {
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Users" value={d.users.users} sub={`${d.users.new_week} new this week, ${d.users.with_cv} with a CV`} />
-        <Stat label="Paying now" value={d.users.paying} sub={`${d.users.free_users} on free access`} tone="text-brand" />
-        <Stat label="Revenue this month" value={`Rs ${d.payments.revenue_month.toLocaleString()}`} sub={`Rs ${d.payments.revenue_total.toLocaleString()} all time`} />
+        <Stat label="Google Play subscribers" value={d.users.play_subscribers} sub={`${d.users.play_cancelling} cancelled (active until period ends) · ${d.users.free_users} on free access`} tone="text-brand" />
+        <Stat label="Pro now (all)" value={d.users.paying} sub="Play subscriptions + days added by admin" />
         <Stat label="Live jobs" value={d.jobs.jobs.toLocaleString()} sub={`${d.jobs.jobs_today} added in 24h`} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ['Free for everyone', d.global_free ? 'ON' : 'Off', d.global_free],
           ['AI features', d.ai ? 'Connected' : 'Not set up', d.ai],
           ['Email sending', d.email ? 'Connected' : 'Not set up', d.email],
+          ['Google Play billing (RevenueCat)', d.revenuecat ? 'Connected' : 'Not set up', d.revenuecat],
         ].map(([l, v, ok]) => (
           <div key={l} className="card flex items-center justify-between p-4 text-sm">
             <span>{l}</span><span className={`chip ${ok ? 'bg-brand-tint text-brand-dark' : 'bg-paper text-ink-soft'}`}>{v}</span>
           </div>
         ))}
       </div>
+      <p className="text-sm text-ink-soft">Revenue and subscription charts are in RevenueCat → Charts and in Play Console → Financial reports. Old manual payments: Rs {d.payments.revenue_total.toLocaleString()} all time.</p>
       <p className="text-sm text-ink-soft">JSearch credits this month: <b>{d.jsearch.used}</b> / {d.jsearch.cap}</p>
     </div>
   );
@@ -180,7 +183,7 @@ function UsersTab() {
         <div className="relative min-w-[220px] flex-1"><Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft" />
           <input className="input pl-9" placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <select className="input w-auto" value={filter} onChange={(e) => setFilter(e.target.value)}>
-          <option value="">All users</option><option value="paying">Paying</option><option value="free">Free access</option><option value="admins">Admins</option><option value="disabled">Suspended</option><option value="unverified">Email not verified</option>
+          <option value="">All users</option><option value="paying">Pro (paid)</option><option value="play">Google Play subscribers</option><option value="free">Free access</option><option value="admins">Admins</option><option value="disabled">Suspended</option><option value="unverified">Email not verified</option>
         </select>
       </div>
       <p className="mb-3 text-sm text-ink-soft">{data ? `${data.total} users` : 'Loading…'}</p>
@@ -194,13 +197,14 @@ function UsersTab() {
             </div>
             <div className="w-44 text-xs">
               {u.disabled ? <span className="chip bg-danger-tint text-danger">Suspended</span>
-                : isActive(u) ? <span className="chip bg-brand-tint text-brand-dark">{u.role === 'admin' ? 'Admin' : u.is_free ? 'Free access' : `Pro until ${d10(u.paid_until)}`}</span>
-                : <span className="chip bg-paper text-ink-soft">{u.paid_until ? `Expired ${d10(u.paid_until)}` : 'Free plan'}</span>}
+                : isActive(u) ? <span className="chip bg-brand-tint text-brand-dark">{u.role === 'admin' ? 'Admin' : u.is_free ? 'Free access' : future(u.play_until) ? `Play until ${d10(u.play_until)}${u.play_will_renew === false ? ' (cancelled)' : ''}` : `Pro until ${d10(u.paid_until)}`}</span>
+                : <span className="chip bg-paper text-ink-soft">{u.play_until || u.paid_until ? `Expired ${d10(u.play_until || u.paid_until)}` : 'Free plan'}</span>}
             </div>
             <div className="flex flex-wrap gap-1.5">
               {busy === u.id ? <Loader2 size={16} className="animate-spin" /> : <>
                 <button onClick={() => patch(u, { is_free: !u.is_free })} className={`btn-ghost px-2.5 py-1.5 text-xs ${u.is_free ? 'border-brand text-brand' : ''}`} title="Give / remove free Pro access"><Gift size={13} />{u.is_free ? 'Remove free' : 'Make free'}</button>
                 <button onClick={() => extend(u)} className="btn-ghost px-2.5 py-1.5 text-xs" title="Add or remove Pro days">Add days</button>
+                <button onClick={async () => { setBusy(u.id); try { await api(`/api/admin/users/${u.id}/sync-play`, { method: 'POST' }); await load(); toast.success('Google Play status refreshed'); } catch (e) { toast.error(e); } finally { setBusy(null); } }} className="btn-ghost px-2.5 py-1.5 text-xs" title="Re-check this user's Google Play subscription in RevenueCat"><RotateCcw size={13} />Play</button>
                 {!u.email_verified && u.role !== 'admin' && <button onClick={() => patch(u, { email_verified: true }, { title: 'Mark this email as verified?', message: `${u.email} will be able to sign in without entering a code. Only do this if you know the address belongs to them.`, confirmLabel: 'Mark verified' })} className="btn-ghost px-2.5 py-1.5 text-xs">Mark verified</button>}
                 {u.id !== me.id && <>
                   <button onClick={() => patch(u, { disabled: !u.disabled }, u.disabled ? null : { title: 'Suspend this user?', message: `${u.email} will be signed out and can't sign in until restored.`, confirmLabel: 'Suspend', danger: true })} className="btn-ghost px-2.5 py-1.5 text-xs" title={u.disabled ? 'Restore' : 'Suspend'}>{u.disabled ? <RotateCcw size={13} /> : <Ban size={13} />}{u.disabled ? 'Restore' : 'Suspend'}</button>
@@ -256,34 +260,18 @@ function SettingsTab() {
   return (
     <div className="space-y-6">
 
-      <Section title="Access & pricing">
+      <Section title="Access & Pro plan">
         <label className="flex cursor-pointer items-start justify-between gap-4 rounded-[8px] bg-paper p-4">
           <span><b className="text-sm">Make CV matching free for everyone</b><span className="block text-sm text-ink-soft">Turns off the paywall for all users (e.g. a launch promotion). Paid plans keep their dates.</span></span>
           <input type="checkbox" className="mt-1 h-5 w-5 accent-[#1f4e8c]" checked={s.global_free} onChange={(e) => save({ global_free: e.target.checked })} />
         </label>
+        <p className="text-sm text-ink-soft">Pro is a Google Play subscription. Its real price and billing period are set in Play Console → Monetize → Subscriptions; RevenueCat unlocks Pro on the website automatically.</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <label className="block"><span className="label">Price (Rs)</span><input type="number" min="0" className="input mt-2" value={s.price_pkr} onChange={(e) => set('price_pkr', Number(e.target.value))} /></label>
-          <label className="block"><span className="label">Days per payment</span><input type="number" min="1" className="input mt-2" value={s.plan_days} onChange={(e) => set('plan_days', Number(e.target.value))} /></label>
+          <label className="block"><span className="label">Price shown on the website (Rs / month)</span><input type="number" min="0" className="input mt-2" value={s.price_pkr} onChange={(e) => set('price_pkr', Number(e.target.value))} /><span className="mt-1 block text-xs text-ink-soft">Keep it equal to the Play Console price.</span></label>
+          <label className="block"><span className="label">Default days for “Add days”</span><input type="number" min="1" className="input mt-2" value={s.plan_days} onChange={(e) => set('plan_days', Number(e.target.value))} /></label>
           <label className="block"><span className="label">AI calls / user / day</span><input type="number" min="0" className="input mt-2" value={s.ai_daily_limit} onChange={(e) => set('ai_daily_limit', Number(e.target.value))} /></label>
         </div>
         <button onClick={() => save({ price_pkr: s.price_pkr, plan_days: s.plan_days, ai_daily_limit: s.ai_daily_limit })} className="btn-primary">Save</button>
-      </Section>
-
-      <Section title="Payment accounts" onSave={() => save({ easypaisa: s.easypaisa, jazzcash: s.jazzcash, bank: s.bank, payment_instructions: s.payment_instructions })}>
-        {[['easypaisa', 'Easypaisa'], ['jazzcash', 'JazzCash']].map(([k, label]) => (
-          <div key={k} className="grid gap-3 sm:grid-cols-2">
-            <label className="block"><span className="label">{label} account title</span><input className="input mt-2" value={s[k].title} onChange={(e) => set(k, { ...s[k], title: e.target.value })} placeholder="Name on the account" /></label>
-            <label className="block"><span className="label">{label} number</span><input className="input mt-2 font-mono" value={s[k].number} onChange={(e) => set(k, { ...s[k], number: e.target.value })} placeholder="03XXXXXXXXX" /></label>
-          </div>
-        ))}
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[['title', 'Bank account title'], ['bank', 'Bank'], ['accountNumber', 'Account number'], ['iban', 'IBAN'], ['branch', 'Branch']].map(([k, label]) => (
-            <label key={k} className="block"><span className="label">{label}</span>
-              <input className={`input mt-2 ${k === 'accountNumber' || k === 'iban' ? 'font-mono' : ''}`} value={s.bank[k] || ''} onChange={(e) => set('bank', { ...s.bank, [k]: e.target.value })} /></label>
-          ))}
-        </div>
-        <label className="block"><span className="label">Extra instructions (optional)</span>
-          <textarea className="input mt-2" rows={2} maxLength={1000} value={s.payment_instructions} onChange={(e) => set('payment_instructions', e.target.value)} placeholder="e.g. Payments are verified 9 AM – 9 PM" /></label>
       </Section>
 
       <Section title="AI">
@@ -322,7 +310,7 @@ function SettingsTab() {
       </Section>
 
       <Section title="Email (Resend)">
-        <label className="block"><span className="label">Send payment notifications to</span>
+        <label className="block"><span className="label">Send admin notifications to</span>
           <input type="email" className="input mt-2" value={s.email.adminNotify} onChange={(e) => set('email', { ...s.email, adminNotify: e.target.value })} placeholder="you@gmail.com" /></label>
         <label className="block"><span className="label">From address</span>
           <input className="input mt-2" value={s.email.from} onChange={(e) => set('email', { ...s.email, from: e.target.value })} placeholder="JobRadar PK <alerts@yourdomain.com>" /></label>

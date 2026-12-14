@@ -130,6 +130,7 @@ export default function AuthForm({ mode }) {
         {isReg && <p className="-mt-1 text-xs text-ink-soft">Used to show only government jobs open to your domicile and international jobs open to applicants from your country.</p>}
         {field('password', 'Password', 'password', { minLength: 8, maxLength: 128, autoComplete: isReg ? 'new-password' : 'current-password' })}
         <button disabled={busy || googleBusy} className="btn-primary h-11 w-full">{busy ? 'Please wait…' : isReg ? 'Create account' : 'Sign in'}</button>
+        {isReg && <p className="-mt-1 text-center text-xs text-ink-soft">By creating an account you agree to the <Link href="/terms" className="underline">Terms of Service</Link> and <Link href="/privacy" className="underline">Privacy Policy</Link>.</p>}
         <p className="text-center text-sm text-ink-soft">
           {isReg ? <>Already have an account? <Link href="/login" className="font-semibold text-brand">Sign in</Link></> : <>New here? <Link href="/register" className="font-semibold text-brand">Create an account</Link></>}
         </p>
