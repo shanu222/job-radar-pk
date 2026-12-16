@@ -7,7 +7,6 @@ import android.os.Build
 import androidx.work.Configuration
 import androidx.work.WorkManager
 import com.sustainablesolution360.jobradar.data.AppContainer
-import com.sustainablesolution360.jobradar.work.ReminderWorker
 
 class JobRadarApp : Application() {
     lateinit var container: AppContainer
@@ -18,7 +17,8 @@ class JobRadarApp : Application() {
         container = AppContainer(this)
         WorkManager.initialize(this, Configuration.Builder().setMinimumLoggingLevel(android.util.Log.WARN).build())
         createChannels()
-        ReminderWorker.schedule(this)
+        // Reminders now arrive as real-time push notifications from the server; stop the old 6-hourly check
+        WorkManager.getInstance(this).cancelUniqueWork("reminders")
     }
 
     private fun createChannels() {
@@ -29,6 +29,10 @@ class JobRadarApp : Application() {
                 .apply { description = getString(R.string.channel_deadlines_desc) },
         )
         nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_NEWS, getString(R.string.channel_news), NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = getString(R.string.channel_news_desc) },
+        )
+        nm.createNotificationChannel(
             NotificationChannel(CHANNEL_MATCHES, getString(R.string.channel_matches), NotificationManager.IMPORTANCE_DEFAULT)
                 .apply { description = getString(R.string.channel_matches_desc) },
         )
@@ -37,5 +41,6 @@ class JobRadarApp : Application() {
     companion object {
         const val CHANNEL_DEADLINES = "deadlines"
         const val CHANNEL_MATCHES = "matches"
+        const val CHANNEL_NEWS = "news"
     }
 }

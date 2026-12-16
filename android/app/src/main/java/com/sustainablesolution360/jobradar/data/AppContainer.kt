@@ -9,10 +9,13 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Simple manual dependency container, created once in [com.sustainablesolution360.jobradar.JobRadarApp]. */
 class AppContainer(context: Context) {
+    private val appContext: Context = context.applicationContext
     val session = Session(context.applicationContext)
     val api = Api(tokenProvider = { session.token }, onUnauthorized = { session.signOut() })
     val billing = Billing(context.applicationContext)
@@ -22,13 +25,26 @@ class AppContainer(context: Context) {
         billing.configure()
         // Google Play reported a change (purchase, renewal, cancellation, refund): let the backend re-read it
         billing.onCustomerInfo = { syncBilling() }
+        // "Deadline reminders" switch in Profile turns phone notifications on/off for this device
+        scope.launch {
+            session.notificationsEnabled.drop(1).collect { on ->
+                if (session.token == null) return@collect
+                if (on) com.sustainablesolution360.jobradar.push.Push.register(appContext) else com.sustainablesolution360.jobradar.push.Push.unregister(appContext)
+            }
+        }
         // Keep RevenueCat's user in step with the signed-in JobRadar account
         scope.launch {
             var lastId: Int? = null
             session.state.collect { st ->
                 when (st) {
-                    is SessionState.SignedIn -> if (st.user.id != lastId) { lastId = st.user.id; billing.identify(st.user.id); syncBilling() }
-                    SessionState.SignedOut -> if (lastId != null) { lastId = null; billing.reset() }
+                    is SessionState.SignedIn -> if (st.user.id != lastId) {
+                        lastId = st.user.id; billing.identify(st.user.id); syncBilling()
+                        if (session.notificationsEnabled.first()) com.sustainablesolution360.jobradar.push.Push.register(appContext)
+                    }
+                    SessionState.SignedOut -> if (lastId != null) {
+                        lastId = null; billing.reset()
+                        com.sustainablesolution360.jobradar.push.Push.unregister(appContext)
+                    }
                     SessionState.Loading -> Unit
                 }
             }

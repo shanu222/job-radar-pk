@@ -66,6 +66,22 @@ const AI_KINDS = {
 
 r.get('/ai/status', requireAuth, async (_req, res) => res.json({ available: await aiAvailable() }));
 
+/** Phone notifications: the Android app registers its Firebase token after sign-in. */
+r.post('/push-token', requireAuth, async (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+  if (token.length < 20 || token.length > 4096) return res.status(400).json({ error: 'Invalid token' });
+  await query(`INSERT INTO push_tokens (token, user_id, platform, updated_at) VALUES ($1,$2,'android',now())
+               ON CONFLICT (token) DO UPDATE SET user_id = EXCLUDED.user_id, updated_at = now()`, [token, req.user.id]);
+  res.json({ ok: true });
+});
+
+r.delete('/push-token', requireAuth, async (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token : '';
+  if (token) await query('DELETE FROM push_tokens WHERE token = $1 AND user_id = $2', [token, req.user.id]);
+  else await query('DELETE FROM push_tokens WHERE user_id = $1', [req.user.id]);
+  res.json({ ok: true });
+});
+
 const AD_REWARDS_PER_DAY = 5;
 
 /** Rewarded ad watched in the app: one AI result for a free user (only while Pro is on sale and ads are on). */

@@ -24,7 +24,7 @@ export const config = {
 
   // Cron schedules (server time is UTC on Railway). Defaults: ingest every 3h, reminders 04:00 UTC = 9:00 PKT
   ingestCron: env.INGEST_CRON || '0 */3 * * *',
-  reminderCron: env.REMINDER_CRON || '0 4 * * *',
+  reminderCron: env.REMINDER_CRON || '20 * * * *', // hourly: emails go out soon after a match or deadline appears (each job once)
   reminderDaysAhead: Number(env.REMINDER_DAYS_AHEAD || 3),
   runIngestOnBoot: env.RUN_INGEST_ON_BOOT !== 'false',
   userAgent: env.SCRAPER_USER_AGENT || 'JobRadarPK/1.0 (+https://jobradar.pk; job aggregator)',

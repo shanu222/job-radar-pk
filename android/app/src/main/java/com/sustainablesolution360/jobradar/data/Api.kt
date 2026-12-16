@@ -179,6 +179,10 @@ class Api(private val tokenProvider: () -> String?, private val onUnauthorized: 
     suspend fun ai(kind: String, jobId: Int, refresh: Boolean): AiContent =
         AppJson.decodeFromString(raw("POST", "/api/me/ai/$kind/$jobId", mapOf("refresh" to if (refresh) "true" else null)))
 
+    /** Phone notifications: register / remove this device's Firebase token. */
+    suspend fun registerPushToken(token: String) { send<JsonObject>("POST", "/api/me/push-token", buildJsonObject { put("token", token) }) }
+    suspend fun deletePushToken(token: String? = null) { send<JsonObject>("DELETE", "/api/me/push-token", buildJsonObject { if (token != null) put("token", token) }) }
+
     /** A rewarded ad was watched: the backend adds one AI unlock (capped per day) and returns the user. */
     suspend fun adReward(): User = AppJson.decodeFromString(UserEnvelope.serializer(), raw("POST", "/api/me/ad-reward")).user
 

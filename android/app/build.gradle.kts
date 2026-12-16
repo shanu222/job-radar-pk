@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.gms.google-services")
 }
 
 fun prop(name: String, default: String = ""): String =
@@ -18,8 +19,8 @@ android {
         applicationId = "com.sustainablesolution360.jobradar"
         minSdk = 24
         targetSdk = 36
-        versionCode = prop("versionCode", "3").toInt()
-        versionName = prop("versionName", "1.1.1")
+        versionCode = prop("versionCode", "4").toInt()
+        versionName = prop("versionName", "1.2.0")
 
         // The app talks to the same backend as the website, so everything the admin changes
         // (prices, payment accounts, free-for-all switch, users, jobs) shows up here instantly.
@@ -125,5 +126,9 @@ dependencies {
     // Google Play Billing through RevenueCat (adds the com.android.vending.BILLING permission)
     implementation("com.revenuecat.purchases:purchases:9.23.1")
     implementation("com.google.android.gms:play-services-ads:24.4.0")
+    // Real-time notifications (Firebase Cloud Messaging)
+    implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.google.android.ump:user-messaging-platform:3.2.0")
 }

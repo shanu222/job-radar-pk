@@ -30,7 +30,7 @@ export default function Privacy() {
 
       <H>Who we share it with</H>
       <ul className="mt-3 list-disc space-y-2 pl-6">
-        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in and Google Play billing), RevenueCat (subscription status), Google AdMob (ads in the Android app), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
+        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in and Google Play billing), RevenueCat (subscription status), Google AdMob (ads in the Android app), Google Firebase Cloud Messaging (phone notifications, using a device token), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
         <li><b>Job searches:</b> job titles and locations (not your name or contact details) are sent to Google Jobs via RapidAPI to find listings for you.</li>
         <li>Employers do <b>not</b> receive your CV from us. You apply on the original advertisement yourself.</li>
         <li>Authorities, if required by Pakistani law.</li>

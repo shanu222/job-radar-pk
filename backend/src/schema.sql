@@ -198,5 +198,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS play_will_renew BOOLEAN;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS play_synced_at TIMESTAMPTZ;
 -- Rewarded ads: free users earn one AI result per ad watched (capped per day)
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_credits INT NOT NULL DEFAULT 0;
+-- Firebase Cloud Messaging device tokens (real-time phone notifications)
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token      TEXT PRIMARY KEY,
+  user_id    INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform   TEXT NOT NULL DEFAULT 'android',
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_tokens_user ON push_tokens(user_id);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_rewards_day DATE;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_rewards_count INT NOT NULL DEFAULT 0;

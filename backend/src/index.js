@@ -14,6 +14,7 @@ import adminRoutes from './routes/admin.js';
 import emailActionRoutes from './routes/emailActions.js';
 import { runIngest, backfillEligibility } from './jobs/ingest.js';
 import { runReminders } from './jobs/reminders.js';
+import { runPushAlerts } from './jobs/pushAlerts.js';
 import { enrichTopMatches } from './jobs/enrich.js';
 import { matchJobsForUser } from './jobs/matching.js';
 import { seedAdmin } from './jobs/seedAdmin.js';
@@ -85,7 +86,9 @@ app.listen(config.port, () => console.log(`JobRadar API on :${config.port}`));
 backfillEligibility().catch((e) => console.error('[eligibility backfill]', e.message));
 
 cron.schedule(config.ingestCron, () => runIngest()
+  .then(() => runPushAlerts().catch((e) => console.error('[push after ingest]', e.message)))
   .then(() => enrichTopMatches(matchJobsForUser))
   .catch((e) => console.error('[cron ingest]', e)));
 cron.schedule(config.reminderCron, () => runReminders().catch((e) => console.error('[cron reminders]', e)));
+cron.schedule('40 * * * *', () => runPushAlerts().catch((e) => console.error('[cron push]', e)));
 if (config.runIngestOnBoot) setTimeout(() => runIngest().catch(console.error), 5000);

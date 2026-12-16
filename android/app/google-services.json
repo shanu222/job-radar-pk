@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "529954199175",
+    "project_id": "jobradar-pk",
+    "storage_bucket": "jobradar-pk.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:529954199175:android:f0f1bac6687e32b2db8a22",
+        "android_client_info": {
+          "package_name": "com.sustainablesolution360.jobradar"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "529954199175-guqopk2601kig16mq39i026holkpfv02.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsZPKm2oZ_N56yV7U8VAAHLDkYk9Y7W8g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "529954199175-guqopk2601kig16mq39i026holkpfv02.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:529954199175:android:f0f1bac6687e32b2db8a22",
+        "android_client_info": {
+          "package_name": "com.sustainablesolution360.jobradar.debug"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "529954199175-guqopk2601kig16mq39i026holkpfv02.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDsZPKm2oZ_N56yV7U8VAAHLDkYk9Y7W8g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "529954199175-guqopk2601kig16mq39i026holkpfv02.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

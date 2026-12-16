@@ -12,6 +12,8 @@ import { plannedSearches, creditsUsed } from '../sources/jsearch.js';
 import { ALL_SOURCES } from '../sources/index.js';
 import { reviewPayment } from '../jobs/payments.js';
 import { syncPlay, revenueCatEnabled } from '../lib/revenuecat.js';
+import { pushEnabled, pushToAll } from '../lib/push.js';
+import { runPushAlerts } from '../jobs/pushAlerts.js';
 
 const r = Router();
 r.use(requireAdmin);
@@ -38,7 +40,7 @@ r.get('/overview', wrap(async (_req, res) => {
   const { rows: [j] } = await query(`SELECT count(*)::int AS jobs, count(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS jobs_today FROM jobs`);
   const s = await getSettings();
   res.json({
-    users: u, payments: p, jobs: j, global_free: s.global_free, ads_enabled: s.ads_enabled !== false, revenuecat: revenueCatEnabled(),
+    users: u, payments: p, jobs: j, global_free: s.global_free, ads_enabled: s.ads_enabled !== false, revenuecat: revenueCatEnabled(), push: pushEnabled(),
     ai: await aiAvailable(), email: await emailEnabled(), jsearch: await creditsUsed(),
   });
 }));
@@ -211,7 +213,17 @@ r.get('/sources', wrap(async (_req, res) => {
   });
 }));
 r.post('/ingest', wrap(async (req, res) => { await audit(adminId(req), 'jobs.ingest'); res.json({ result: await runIngest() }); }));
-r.post('/reminders', wrap(async (req, res) => { await audit(adminId(req), 'reminders.run'); res.json(await runReminders()); }));
+r.post('/reminders', wrap(async (req, res) => { await audit(adminId(req), 'reminders.run'); res.json({ ...(await runReminders()), push: await runPushAlerts() }); }));
+
+/** Send a notification to every phone with the app (announcements, big job drops). */
+r.post('/push', wrap(async (req, res) => {
+  const p = z.object({ title: z.string().trim().min(2).max(65), body: z.string().trim().min(2).max(240), url: z.string().trim().max(300).optional() }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
+  if (!pushEnabled()) return res.status(400).json({ error: 'Phone notifications are not set up (FIREBASE_SERVICE_ACCOUNT on Railway)' });
+  const devices = await pushToAll({ title: p.data.title, body: p.data.body, channel: 'news', url: p.data.url || null });
+  await audit(adminId(req), 'push.broadcast', null, { title: p.data.title, devices });
+  res.json({ devices });
+}));
 r.get('/searches', wrap(async (_req, res) => res.json({ credits: await creditsUsed(), searches: await plannedSearches() })));
 
 r.get('/audit', wrap(async (_req, res) => {

@@ -51,6 +51,7 @@ function Overview({ go }) {
         {[
           ['Pro subscription', d.global_free ? 'Off (all free)' : 'On (paid)', !d.global_free],
           ['Ads in Android app', d.ads_enabled ? 'On' : 'Off', d.ads_enabled],
+          ['Phone notifications', d.push ? 'Connected' : 'Not set up', d.push],
           ['AI features', d.ai ? 'Connected' : 'Not set up', d.ai],
           ['Email sending', d.email ? 'Connected' : 'Not set up', d.email],
           ['Google Play billing (RevenueCat)', d.revenuecat ? 'Connected' : 'Not set up', d.revenuecat],
@@ -279,6 +280,10 @@ function SettingsTab() {
         <button onClick={() => save({ price_pkr: s.price_pkr, plan_days: s.plan_days, ai_daily_limit: s.ai_daily_limit })} className="btn-primary">Save</button>
       </Section>
 
+      <Section title="Send a phone notification">
+        <BroadcastForm />
+      </Section>
+
       <Section title="AI">
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block"><span className="label">Provider</span>
@@ -421,4 +426,24 @@ function AdminInner() {
 
 export default function AdminPage() {
   return <RequireAuth title="Admin sign-in required"><Suspense><AdminInner /></Suspense></RequireAuth>;
+}
+
+function BroadcastForm() {
+  const toast = useToast();
+  const [f, setF] = useState({ title: '', body: '' });
+  const [busy, setBusy] = useState(false);
+  const send = async () => {
+    if (!window.confirm(`Send “${f.title}” to every phone with JobRadar PK installed?`)) return;
+    setBusy(true);
+    try { const d = await api('/api/admin/push', { method: 'POST', body: f }); toast.success(`Sent to ${d.devices} device${d.devices === 1 ? '' : 's'}`); setF({ title: '', body: '' }); }
+    catch (e) { toast.error(e); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink-soft">Goes to every phone with the app and notifications on, e.g. “FPSC jobs added — 120 new posts”. Deadline reminders and new CV matches are sent automatically.</p>
+      <input className="input" maxLength={65} placeholder="Title" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
+      <textarea className="input min-h-[80px]" maxLength={240} placeholder="Message" value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+      <button disabled={busy || f.title.trim().length < 2 || f.body.trim().length < 2} onClick={send} className="btn-primary">{busy ? 'Sending…' : 'Send to all phones'}</button>
+    </div>
+  );
 }
