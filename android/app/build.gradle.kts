@@ -18,8 +18,8 @@ android {
         applicationId = "com.sustainablesolution360.jobradar"
         minSdk = 24
         targetSdk = 36
-        versionCode = prop("versionCode", "2").toInt()
-        versionName = prop("versionName", "1.1.0")
+        versionCode = prop("versionCode", "3").toInt()
+        versionName = prop("versionName", "1.1.1")
 
         // The app talks to the same backend as the website, so everything the admin changes
         // (prices, payment accounts, free-for-all switch, users, jobs) shows up here instantly.
@@ -27,7 +27,7 @@ android {
         buildConfigField("String", "WEB_URL", "\"${prop("webUrl", "https://job-radar-pk.vercel.app")}\"")
         // Google Cloud → Credentials → Web client ID (the one in the backend's GOOGLE_CLIENT_ID).
         // Empty = the "Continue with Google" button is hidden.
-        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${prop("googleWebClientId")}\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"${prop("googleWebClientId", "529954199175-guqopk2601kig16mq39i026holkpfv02.apps.googleusercontent.com")}\"")
         // RevenueCat → Project settings → API keys → Google Play public key (starts with goog_). Safe to ship in the app.
         // Empty = subscriptions are hidden in the app.
         buildConfigField("String", "REVENUECAT_API_KEY", "\"${prop("revenuecatApiKey")}\"")
