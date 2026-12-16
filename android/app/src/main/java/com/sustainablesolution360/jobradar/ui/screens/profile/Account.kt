@@ -37,6 +37,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -342,6 +343,7 @@ fun SecurityScreen(nav: NavController) {
 @Composable
 fun AboutScreen(nav: NavController) {
     val context = LocalContext.current
+    val subscriptions = currentUser()?.access?.subscriptions ?: (LocalContainer.current.plan.collectAsState().value?.subscriptionsEnabled ?: true)
     Scaffold(topBar = { BackTopBar("Help & contact", onBack = { nav.popBackStack() }) }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
             Text(
@@ -357,8 +359,13 @@ fun AboutScreen(nav: NavController) {
                 SettingsRow("Privacy policy", null, Icons.Outlined.Lock, onClick = { context.openUrl("${BuildConfig.WEB_URL}/privacy") })
             }
             SettingsGroup("Common questions") {
-                Faq("Is JobRadar PK free?", "Yes — browsing, deadlines, saving jobs and reminders are free. CV matching and AI tools are part of Pro.")
-                Faq("How do I pay for Pro?", "Send the amount by Easypaisa, JazzCash or bank, then submit the transaction ID and a screenshot in Profile → Pro plan. We confirm it, usually within a few hours.")
+                if (subscriptions) {
+                    Faq("Is JobRadar PK free?", "Yes — browsing, deadlines, saving jobs and reminders are free. CV matching and AI tools are part of JobRadar Pro.")
+                    Faq("How do I get Pro?", "Subscribe in Profile → Pro plan. Google Play handles the payment, and Pro also unlocks on the JobRadar website when you sign in with the same account. Cancel any time in Google Play → Subscriptions.")
+                } else {
+                    Faq("Is JobRadar PK free?", "Yes — every feature, including CV matching and the AI tools, is free.")
+                }
+                Faq("Can I use JobRadar in a browser?", "Yes. Profile → Use JobRadar on the web opens your account in your browser, with the same jobs, CV and saved list.")
                 Faq("Why don’t I see some jobs?", "By default we hide jobs you can’t apply for (other provinces’ quotas, region-locked remote jobs). Turn on “Show jobs I may not be eligible for” in Filters.")
                 Faq("Are you an employer or agency?", "No. We list public advertisements and never charge you to apply. Beware of anyone asking for money for a job.")
             }

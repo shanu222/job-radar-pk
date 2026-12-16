@@ -179,6 +179,9 @@ class Api(private val tokenProvider: () -> String?, private val onUnauthorized: 
     suspend fun ai(kind: String, jobId: Int, refresh: Boolean): AiContent =
         AppJson.decodeFromString(raw("POST", "/api/me/ai/$kind/$jobId", mapOf("refresh" to if (refresh) "true" else null)))
 
+    /** A rewarded ad was watched: the backend adds one AI unlock (capped per day) and returns the user. */
+    suspend fun adReward(): User = AppJson.decodeFromString(UserEnvelope.serializer(), raw("POST", "/api/me/ad-reward")).user
+
     // ── Billing ─────────────────────────────────────────────────────────────
     suspend fun plan(): Plan = get("/api/billing/plan")
     /** Asks the backend to re-read this account's Google Play subscription from RevenueCat. */
@@ -198,6 +201,7 @@ class Api(private val tokenProvider: () -> String?, private val onUnauthorized: 
     /** Only the settings that still apply: Pro's price lives in Play Console now. */
     suspend fun adminSaveSettings(s: AdminSettings): AdminSettings = send<AdminSettingsEnvelope>("PUT", "/api/admin/settings", buildJsonObject {
         put("global_free", s.globalFree)
+        put("ads_enabled", s.adsEnabled)
         put("price_pkr", s.pricePkr)
         put("plan_days", s.planDays)
         put("ai_daily_limit", s.aiDailyLimit)

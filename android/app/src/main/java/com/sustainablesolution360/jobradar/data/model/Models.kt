@@ -13,6 +13,12 @@ data class Access(
     val reason: String? = null,
     @SerialName("paid_until") val paidUntil: String? = null,
     @SerialName("will_renew") val willRenew: Boolean? = null,
+    /** false = the admin switched subscriptions off: every feature is free and nothing about Pro is shown. */
+    val subscriptions: Boolean = true,
+    /** Show AdMob ads to this user (admin switch on, and the user hasn't paid). */
+    @SerialName("show_ads") val showAds: Boolean = false,
+    /** AI results unlocked by watching rewarded ads. */
+    @SerialName("ai_credits") val aiCredits: Int = 0,
 )
 
 @Serializable
@@ -169,6 +175,8 @@ data class Plan(
     val billing: String? = null,
     @SerialName("play_store_url") val playStoreUrl: String? = null,
     @SerialName("revenuecat_android_key") val revenuecatAndroidKey: String? = null,
+    @SerialName("subscriptions_enabled") val subscriptionsEnabled: Boolean = true,
+    @SerialName("ads_enabled") val adsEnabled: Boolean = true,
 )
 
 @Serializable
@@ -218,6 +226,7 @@ data class AdminOverview(
     val payments: PaymentCounts = PaymentCounts(),
     val jobs: JobCounts = JobCounts(),
     @SerialName("global_free") val globalFree: Boolean = false,
+    @SerialName("ads_enabled") val adsEnabled: Boolean = true,
     val ai: Boolean = false,
     val email: Boolean = false,
     val revenuecat: Boolean = false,
@@ -272,6 +281,7 @@ data class AdminUsers(val users: List<AdminUser> = emptyList(), val total: Int =
 @Serializable
 data class AdminSettings(
     @SerialName("global_free") val globalFree: Boolean = false,
+    @SerialName("ads_enabled") val adsEnabled: Boolean = true,
     @SerialName("price_pkr") val pricePkr: Int = 1000,
     @SerialName("plan_days") val planDays: Int = 30,
     val easypaisa: WalletAccount = WalletAccount(),

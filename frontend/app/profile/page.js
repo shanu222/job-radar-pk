@@ -115,7 +115,7 @@ function Profile() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-bold">Profile & alerts</h1>
-      <p className="mb-8 mt-1 text-ink-soft">{user.email}{user.google ? ' (Google account)' : ''}<span className="mx-2 text-line-strong">|</span>{user.access?.active ? <Link href="/billing" className="font-semibold text-brand">Pro active</Link> : <Link href="/billing" className="font-semibold text-brand">Upgrade to Pro</Link>}</p>
+      <p className="mb-8 mt-1 text-ink-soft">{user.email}{user.google ? ' (Google account)' : ''}{user.access?.subscriptions && <><span className="mx-2 text-line-strong">|</span>{user.access?.active ? <Link href="/billing" className="font-semibold text-brand">Pro active</Link> : <Link href="/billing" className="font-semibold text-brand">Upgrade to Pro</Link>}</>}</p>
       <div className="mb-8"><CvUpload compact onDone={(u) => setP((x) => ({ ...x, skills: u.skills, titles: u.titles, experience_years: u.experience_years ?? '' }))} /></div>
       <form onSubmit={save} className="card space-y-6 p-6 sm:p-8">
         <label className="block"><span className="label">Name</span><input className="input mt-2" value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} /></label>

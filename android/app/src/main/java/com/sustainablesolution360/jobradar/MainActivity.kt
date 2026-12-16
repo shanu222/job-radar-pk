@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             container.refreshUser()
         }
         handle(intent)
+        // AdMob: asks for consent where required (EU/UK), then starts the SDK. Whether ads show is decided per user by the backend.
+        com.sustainablesolution360.jobradar.ads.Ads.start(this)
 
         setContent {
             val theme by container.session.theme.collectAsState(initial = ThemeMode.System)

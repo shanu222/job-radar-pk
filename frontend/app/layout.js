@@ -26,7 +26,8 @@ export default function RootLayout({ children }) {
             <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-sm text-ink-soft sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <span>JobRadar PK, by Sustainable Solution 360</span>
               <span>Listings come from public sources. Confirm details on the official advertisement before applying.</span>
-              <nav className="flex gap-4">
+              <nav className="flex flex-wrap gap-4">
+                <a className="font-semibold text-brand hover:text-ink" href="https://play.google.com/store/apps/details?id=com.sustainablesolution360.jobradar" target="_blank" rel="noopener noreferrer">Get the Android app</a>
                 <a className="hover:text-ink" href="/privacy">Privacy</a>
                 <a className="hover:text-ink" href="/terms">Terms</a>
                 <a className="hover:text-ink" href="/delete-account">Delete account</a>

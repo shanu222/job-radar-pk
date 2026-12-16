@@ -48,6 +48,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -95,6 +96,7 @@ import com.sustainablesolution360.jobradar.ui.components.openUrl
 import com.sustainablesolution360.jobradar.ui.components.shareJob
 import com.sustainablesolution360.jobradar.ui.components.toFailed
 import com.sustainablesolution360.jobradar.ui.components.toast
+import com.sustainablesolution360.jobradar.ui.components.findActivity
 import com.sustainablesolution360.jobradar.ui.components.userMessage
 import com.sustainablesolution360.jobradar.ui.theme.JR
 import kotlinx.coroutines.delay
@@ -137,6 +139,11 @@ fun JobDetailScreen(nav: NavController, id: Int) {
     val job = (state as? Load.Ready)?.data
     val saved = id in savedIds
     val pro = user?.access?.active == true
+    val credits = user?.access?.aiCredits ?: 0
+    val showAds = com.sustainablesolution360.jobradar.ads.adsAllowed()
+    // Free users can unlock one AI result per rewarded ad (only while Pro is on sale and ads are on)
+    val canReward = !pro && showAds && user?.access?.subscriptions == true
+    var rewardFor by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scroll.nestedScrollConnection),
@@ -166,6 +173,8 @@ fun JobDetailScreen(nav: NavController, id: Int) {
         },
         bottomBar = {
             if (job != null) Surface(color = MaterialTheme.colorScheme.surface, shadowElevation = 8.dp) {
+              Column {
+                com.sustainablesolution360.jobradar.ads.BannerAd()
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     FilledTonalIconButton(
                         onClick = { scope.launch { container.toggleSave(job.id).onSuccess { context.toast(if (it) "Saved — we’ll remind you before it closes" else "Removed from tracker") }.onFailure { context.toast(it.userMessage()) } } },
@@ -182,6 +191,7 @@ fun JobDetailScreen(nav: NavController, id: Int) {
                         Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
                     }
                 }
+              }
             }
         },
     ) { pad ->
@@ -192,19 +202,55 @@ fun JobDetailScreen(nav: NavController, id: Int) {
                 else ErrorState(s, vm::load)
             }
             is Load.Ready -> JobBody(
-                s.data, Modifier.padding(pad), pro,
-                onAi = { kind -> if (pro) aiKind = kind else nav.navigate(Routes.BILLING) },
+                s.data, Modifier.padding(pad), pro || credits > 0,
+                lockedHint = when {
+                    pro -> null
+                    credits > 0 -> "You have $credits free unlock${if (credits == 1) "" else "s"} from ads."
+                    canReward -> "Watch a short ad to unlock one, or get Pro for unlimited use."
+                    else -> null
+                },
+                onAi = { kind ->
+                    when {
+                        pro || credits > 0 -> aiKind = kind
+                        canReward -> rewardFor = kind
+                        else -> nav.navigate(Routes.BILLING)
+                    }
+                },
                 hasCv = user?.hasCv == true,
                 onUploadCv = { nav.navigate(Routes.CV) },
             )
         }
     }
 
-    if (aiKind != null && job != null) AiSheet(job, aiKind!!, onDismiss = { aiKind = null }, onUploadCv = { aiKind = null; nav.navigate(Routes.CV) })
+    if (aiKind != null && job != null) AiSheet(job, aiKind!!, onDismiss = { aiKind = null; if (!pro) container.refreshUser() }, onUploadCv = { aiKind = null; nav.navigate(Routes.CV) })
+
+    rewardFor?.let { kind ->
+        AlertDialog(
+            onDismissRequest = { rewardFor = null },
+            icon = { Icon(Icons.Outlined.AutoAwesome, null) },
+            title = { Text("Unlock with a short ad") },
+            text = { Text("Watch a short video ad to get this ${if (kind == "cover_letter") "cover letter" else "fit check"} free. JobRadar Pro gives you unlimited AI tools with no ads.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    rewardFor = null
+                    val activity = context.findActivity()
+                    val shown = activity != null && com.sustainablesolution360.jobradar.ads.Ads.showRewarded(activity, onEarned = {
+                        scope.launch {
+                            runCatching { container.api.adReward() }
+                                .onSuccess { u -> container.session.updateUser(u); aiKind = kind }
+                                .onFailure { context.toast(it.userMessage()) }
+                        }
+                    })
+                    if (!shown) context.toast("No ad is ready yet. Try again in a few seconds.")
+                }) { Text("Watch ad") }
+            },
+            dismissButton = { TextButton(onClick = { rewardFor = null; nav.navigate(Routes.BILLING) }) { Text("Get Pro") } },
+        )
+    }
 }
 
 @Composable
-private fun JobBody(job: Job, modifier: Modifier, pro: Boolean, hasCv: Boolean, onAi: (String) -> Unit, onUploadCv: () -> Unit) {
+private fun JobBody(job: Job, modifier: Modifier, pro: Boolean, hasCv: Boolean, onAi: (String) -> Unit, onUploadCv: () -> Unit, lockedHint: String? = null) {
     val s = JR.signals
     val d = job.details
     val context = LocalContext.current
@@ -283,7 +329,9 @@ private fun JobBody(job: Job, modifier: Modifier, pro: Boolean, hasCv: Boolean, 
                 Column(Modifier.weight(1f)) {
                     Text("AI career tools", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (!pro) "Pro: an honest fit check and a tailored cover letter for this job."
+                        if (lockedHint != null && !hasCv && pro) "Upload your CV to use these."
+                        else if (lockedHint != null) lockedHint
+                        else if (!pro) "Pro: an honest fit check and a tailored cover letter for this job."
                         else if (!hasCv) "Upload your CV to use these." else "Based on your CV and this advertisement.",
                         style = MaterialTheme.typography.bodySmall, color = s.inkSoft,
                     )

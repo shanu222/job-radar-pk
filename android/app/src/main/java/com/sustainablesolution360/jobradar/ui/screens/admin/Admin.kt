@@ -135,7 +135,8 @@ fun AdminHomeScreen(nav: NavController) {
 private fun OverviewBody(o: AdminOverview, nav: NavController) {
     val s = JR.signals
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
-        if (o.globalFree) Banner("Free-for-everyone is ON — nobody is charged for Pro.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Warn)
+        if (o.globalFree) Banner("Pro subscription is OFF — every feature is free and nothing about Pro is shown.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Warn)
+        if (!o.adsEnabled) Banner("Ads are OFF in the app.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         if (!o.email) Banner("Email is not configured — users can’t receive codes or payment emails.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Bad)
         if (!o.revenuecat) Banner("Google Play billing isn’t connected — set REVENUECAT_SECRET_KEY on Railway.", Modifier.padding(horizontal = 16.dp, vertical = 4.dp), tone = BannerTone.Warn)
         Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -343,10 +344,20 @@ fun AdminSettingsScreen(nav: NavController) {
                 Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, JR.signals.line)) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Free for everyone", style = MaterialTheme.typography.titleMedium)
-                            Text("Everyone gets CV matching and AI tools without paying", style = MaterialTheme.typography.bodySmall, color = JR.signals.inkSoft)
+                            Text("Pro subscription", style = MaterialTheme.typography.titleMedium)
+                            Text("On: CV matching and AI tools are paid (Google Play). Off: everything is free and nothing about Pro is shown.", style = MaterialTheme.typography.bodySmall, color = JR.signals.inkSoft)
                         }
-                        Switch(f.globalFree, { form = f.copy(globalFree = it) })
+                        Switch(!f.globalFree, { form = f.copy(globalFree = !it) })
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, JR.signals.line)) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Ads", style = MaterialTheme.typography.titleMedium)
+                            Text("AdMob ads in the app. Never shown to users who pay for Pro or have free access.", style = MaterialTheme.typography.bodySmall, color = JR.signals.inkSoft)
+                        }
+                        Switch(f.adsEnabled, { form = f.copy(adsEnabled = it) })
                     }
                 }
                 Spacer(Modifier.height(16.dp))

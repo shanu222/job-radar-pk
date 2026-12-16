@@ -38,7 +38,7 @@ r.get('/overview', wrap(async (_req, res) => {
   const { rows: [j] } = await query(`SELECT count(*)::int AS jobs, count(*) FILTER (WHERE created_at > now() - interval '24 hours')::int AS jobs_today FROM jobs`);
   const s = await getSettings();
   res.json({
-    users: u, payments: p, jobs: j, global_free: s.global_free, revenuecat: revenueCatEnabled(),
+    users: u, payments: p, jobs: j, global_free: s.global_free, ads_enabled: s.ads_enabled !== false, revenuecat: revenueCatEnabled(),
     ai: await aiAvailable(), email: await emailEnabled(), jsearch: await creditsUsed(),
   });
 }));
@@ -153,6 +153,7 @@ r.get('/settings', wrap(async (_req, res) => res.json({ settings: maskedSettings
 const account = z.object({ title: z.string().trim().max(80), number: z.string().trim().max(40) });
 const settingsSchema = z.object({
   global_free: z.boolean(),
+  ads_enabled: z.boolean(),
   price_pkr: z.number().int().min(0).max(1_000_000),
   plan_days: z.number().int().min(1).max(3650),
   easypaisa: account,

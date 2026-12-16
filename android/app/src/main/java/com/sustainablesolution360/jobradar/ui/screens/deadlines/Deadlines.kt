@@ -1,5 +1,6 @@
 package com.sustainablesolution360.jobradar.ui.screens.deadlines
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -135,13 +136,16 @@ fun DeadlinesScreen(nav: NavController) {
                                     Text("${g.jobs.size} ${if (g.jobs.size == 1) "job" else "jobs"}", style = MaterialTheme.typography.labelMedium, color = JR.signals.inkSoft)
                                 }
                             }
-                            items(g.jobs, key = { "${g.date}-${it.id}" }) { job ->
-                                JobCard(
-                                    job, saved = job.id in saved,
-                                    onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
-                                    onClick = { nav.navigate(Routes.job(job.id)) },
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
-                                )
+                            itemsIndexed(g.jobs, key = { _, job -> "${g.date}-${job.id}" }) { i, job ->
+                                Column {
+                                    JobCard(
+                                        job, saved = job.id in saved,
+                                        onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
+                                        onClick = { nav.navigate(Routes.job(job.id)) },
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                                    )
+                                    if (i % 8 == 7) com.sustainablesolution360.jobradar.ads.NativeAdCard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
+                                }
                             }
                         }
                     }

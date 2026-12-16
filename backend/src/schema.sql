@@ -196,3 +196,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS play_until TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS play_product TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS play_will_renew BOOLEAN;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS play_synced_at TIMESTAMPTZ;
+-- Rewarded ads: free users earn one AI result per ad watched (capped per day)
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_credits INT NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_rewards_day DATE;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ad_rewards_count INT NOT NULL DEFAULT 0;

@@ -51,11 +51,28 @@ export async function requireAdmin(req, res, next) {
   res.status(403).json({ error: 'Admins only' });
 }
 
-/** Can this user use CV upload / matching / AI? */
+/** Has this user paid (or been given Pro by an admin)? Paying users never see ads. */
+function hasPaidPro(user) {
+  if (!user) return false;
+  if (user.role === 'admin' || user.is_free) return true;
+  const now = new Date();
+  return (user.play_until && new Date(user.play_until) > now) || (user.paid_until && new Date(user.paid_until) > now);
+}
+
+/** Can this user use CV upload / matching / AI? Also says whether Pro is on sale and whether to show ads. */
 export async function accessFor(user) {
+  const s = await getSettings();
+  const extra = {
+    subscriptions: !s.global_free,
+    show_ads: s.ads_enabled !== false && !hasPaidPro(user),
+    ai_credits: user?.ai_credits || 0,
+  };
+  return { ...(await baseAccess(user, s)), ...extra };
+}
+
+async function baseAccess(user, s) {
   if (!user) return { active: false, reason: 'signed_out' };
   if (user.role === 'admin') return { active: true, reason: 'admin' };
-  const s = await getSettings();
   if (s.global_free) return { active: true, reason: 'free_for_all' };
   if (user.is_free) return { active: true, reason: 'free_user' };
   const now = new Date();

@@ -6,7 +6,7 @@ export default function Privacy() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 leading-relaxed sm:px-6">
       <h1 className="font-display text-3xl font-bold">Privacy Policy</h1>
-      <p className="mt-2 text-ink-soft">Last updated: 11 December 2026</p>
+      <p className="mt-2 text-ink-soft">Last updated: 17 December 2026</p>
       <p className="mt-6">JobRadar PK (the website and the Android app) is operated by Resilience Technologies Labs (SMC-Private) Limited / Sustainable Solution 360, Islamabad, Pakistan (“we”). This policy explains what we collect, why, and the choices you have. JobRadar PK is an independent service and is not affiliated with any government body or employer.</p>
 
       <H>What we collect</H>
@@ -14,6 +14,7 @@ export default function Privacy() {
         <li><b>Account details:</b> your name, email address, password (stored only as a secure hash), country and domicile province. If you sign in with Google, we receive your name, email and Google account ID.</li>
         <li><b>Your CV (optional, Pro):</b> the text of the CV you upload and the skills, job titles and years of experience we extract from it. The original file is not kept.</li>
         <li><b>Job search activity:</b> jobs you save, their status in your tracker, and your job preferences.</li>
+        <li><b>Ads (Android app):</b> free users of the Android app may see ads from Google AdMob. AdMob may collect your device’s advertising ID, approximate location from your IP address, and information about how you interact with ads, to show and measure ads. You can reset or delete your advertising ID, or opt out of personalised ads, in your phone’s Settings → Google → Ads. Users in the EU and UK are asked for consent first. People who pay for Pro do not see ads.</li>
         <li><b>Subscriptions (Pro):</b> Pro is bought through Google Play in the Android app. Google processes the payment; we receive only your subscription status (product, start, renewal and expiry dates) through RevenueCat, linked to your JobRadar account number. We never see your card or payment details. Records of earlier manual payments (method, amount, transaction ID, sender number, screenshot) are kept for accounting.</li>
         <li><b>Technical data:</b> basic server logs (IP address, time, request) kept for security and rate limiting.</li>
       </ul>
@@ -29,7 +30,7 @@ export default function Privacy() {
 
       <H>Who we share it with</H>
       <ul className="mt-3 list-disc space-y-2 pl-6">
-        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in and Google Play billing), RevenueCat (subscription status), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
+        <li><b>Service providers</b> that host or process data for us: Railway (servers and database), Vercel (website hosting), Resend (email), Google (sign-in and Google Play billing), RevenueCat (subscription status), Google AdMob (ads in the Android app), and the AI provider configured for the AI tools (e.g. Google Gemini), which receives the job advertisement and your CV text only when you use an AI tool.</li>
         <li><b>Job searches:</b> job titles and locations (not your name or contact details) are sent to Google Jobs via RapidAPI to find listings for you.</li>
         <li>Employers do <b>not</b> receive your CV from us. You apply on the original advertisement yourself.</li>
         <li>Authorities, if required by Pakistani law.</li>

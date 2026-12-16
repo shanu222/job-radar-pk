@@ -37,7 +37,7 @@ export default function Navbar() {
           {ready && (user ? (
             <>
               {user.role === 'admin' && <Link href="/admin" className={`flex items-center gap-1.5 rounded-[6px] px-3 py-2 text-sm font-semibold ${path.startsWith('/admin') ? 'bg-brand-tint text-brand-dark' : 'text-ink hover:bg-white'}`}><Shield size={15} />Admin</Link>}
-              {!user.access?.active && <Link href="/billing" className="rounded-[6px] border border-brand/40 px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-tint">Upgrade</Link>}
+              {user.access?.subscriptions && !user.access?.active && <Link href="/billing" className="rounded-[6px] border border-brand/40 px-3 py-1.5 text-sm font-semibold text-brand hover:bg-brand-tint">Upgrade</Link>}
               <Link href="/profile" className="flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-sm font-medium hover:bg-white">
                 <span className="grid h-7 w-7 place-items-center rounded-full bg-brand text-xs font-bold text-white">{(user.name || user.email)[0].toUpperCase()}</span>
                 {user.name?.split(' ')[0] || 'Profile'}
@@ -55,7 +55,7 @@ export default function Navbar() {
       </nav>
       {open && (
         <div className="border-t border-line bg-paper px-4 py-3 md:hidden" onClick={() => setOpen(false)}>
-          {[...(user ? LINKS : []), ...(user ? [['/profile', 'Profile & CV'], ['/billing', user.access?.active ? 'Billing' : 'Upgrade to Pro'], ...(user.role === 'admin' ? [['/admin', 'Admin panel']] : [])] : [['/login', 'Sign in'], ['/register', 'Create account']])].map(([href, label]) => (
+          {[...(user ? LINKS : []), ...(user ? [['/profile', 'Profile & CV'], ...(user.access?.subscriptions ? [['/billing', user.access?.active ? 'Billing' : 'Upgrade to Pro']] : []), ...(user.role === 'admin' ? [['/admin', 'Admin panel']] : [])] : [['/login', 'Sign in'], ['/register', 'Create account']])].map(([href, label]) => (
             <Link key={href} href={href} className="block rounded-[6px] px-3 py-2.5 font-medium hover:bg-white">{label}</Link>
           ))}
           {user && <button onClick={signOut} className="block w-full rounded-[6px] px-3 py-2.5 text-left font-medium text-danger">Sign out</button>}

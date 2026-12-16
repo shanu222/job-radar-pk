@@ -2,7 +2,8 @@
 import { query } from '../db.js';
 
 export const DEFAULTS = {
-  global_free: false,                  // true = everyone gets CV matching free
+  global_free: false,                  // true = subscriptions OFF: every feature is free and nothing about Pro is shown
+  ads_enabled: true,                   // AdMob ads in the Android app (never for paying users)
   price_pkr: 1000,
   plan_days: 30,
   easypaisa: { title: 'Shahnawaz', number: '03403318127' },
@@ -56,6 +57,7 @@ export function maskedSettings(s) {
 export function publicSettings(s) {
   return {
     global_free: s.global_free, price_pkr: s.price_pkr, plan_days: s.plan_days,
+    subscriptions_enabled: !s.global_free, ads_enabled: s.ads_enabled !== false,
     // Pro is sold only as a Google Play subscription in the Android app
     // RevenueCat's public Google Play SDK key (goog_…) — public by design; lets the app turn on subscriptions without a new build
     revenuecat_android_key: process.env.REVENUECAT_ANDROID_PUBLIC_KEY || '',

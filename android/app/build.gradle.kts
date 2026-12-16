@@ -18,8 +18,8 @@ android {
         applicationId = "com.sustainablesolution360.jobradar"
         minSdk = 24
         targetSdk = 36
-        versionCode = prop("versionCode", "1").toInt()
-        versionName = prop("versionName", "1.0.0")
+        versionCode = prop("versionCode", "2").toInt()
+        versionName = prop("versionName", "1.1.0")
 
         // The app talks to the same backend as the website, so everything the admin changes
         // (prices, payment accounts, free-for-all switch, users, jobs) shows up here instantly.
@@ -31,6 +31,12 @@ android {
         // RevenueCat → Project settings → API keys → Google Play public key (starts with goog_). Safe to ship in the app.
         // Empty = subscriptions are hidden in the app.
         buildConfigField("String", "REVENUECAT_API_KEY", "\"${prop("revenuecatApiKey")}\"")
+        // Google AdMob (ads are switched on/off in the admin panel; paying users never see them)
+        val admobAppId = prop("admobAppId", "ca-app-pub-3753880887983252~5852920762")
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"${prop("admobBannerId", "ca-app-pub-3753880887983252/4593799089")}\"")
+        buildConfigField("String", "ADMOB_NATIVE_ID", "\"${prop("admobNativeId", "ca-app-pub-3753880887983252/8287512415")}\"")
+        buildConfigField("String", "ADMOB_REWARDED_ID", "\"${prop("admobRewardedId", "ca-app-pub-3753880887983252/4543708524")}\"")
         buildConfigField("String", "SUPPORT_EMAIL", "\"shahnawaz@sustainablesolution360.com\"")
         buildConfigField("String", "SUPPORT_WHATSAPP", "\"923403318127\"")
     }
@@ -118,4 +124,6 @@ dependencies {
 
     // Google Play Billing through RevenueCat (adds the com.android.vending.BILLING permission)
     implementation("com.revenuecat.purchases:purchases:9.23.1")
+    implementation("com.google.android.gms:play-services-ads:24.4.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
 }

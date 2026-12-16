@@ -43,6 +43,13 @@ fun Context.openUrl(url: String) {
     }
 }
 
+/** Opens a page in the user's own browser (not an in-app tab), so they can keep using JobRadar there. */
+fun Context.openInBrowser(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) { openUrl(url) }
+}
+
 fun Context.toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
 fun Context.copy(label: String, text: String) {

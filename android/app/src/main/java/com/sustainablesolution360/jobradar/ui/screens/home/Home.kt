@@ -1,5 +1,6 @@
 package com.sustainablesolution360.jobradar.ui.screens.home
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -182,13 +183,16 @@ fun HomeScreen(nav: NavController) {
                 SectionHeader("Just added", subtitle = "Newest jobs you can apply for", action = "Browse all", onAction = { nav.goTab(Routes.browse()) })
             }
             if (s.loading && s.latest.isEmpty()) item { JobListSkeleton(4) }
-            items(s.latest, key = { "l${it.id}" }) { job ->
-                JobCard(
-                    job, saved = job.id in saved,
-                    onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
-                    onClick = { nav.navigate(Routes.job(job.id)) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
-                )
+            itemsIndexed(s.latest, key = { _, job -> "l${job.id}" }) { i, job ->
+                Column {
+                    JobCard(
+                        job, saved = job.id in saved,
+                        onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
+                        onClick = { nav.navigate(Routes.job(job.id)) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                    )
+                    if (i % 6 == 2) com.sustainablesolution360.jobradar.ads.NativeAdCard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
+                }
             }
             if (!s.loading && s.latest.isEmpty() && s.error != null) item {
                 Text(s.error!!, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))

@@ -49,7 +49,8 @@ function Overview({ go }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ['Free for everyone', d.global_free ? 'ON' : 'Off', d.global_free],
+          ['Pro subscription', d.global_free ? 'Off (all free)' : 'On (paid)', !d.global_free],
+          ['Ads in Android app', d.ads_enabled ? 'On' : 'Off', d.ads_enabled],
           ['AI features', d.ai ? 'Connected' : 'Not set up', d.ai],
           ['Email sending', d.email ? 'Connected' : 'Not set up', d.email],
           ['Google Play billing (RevenueCat)', d.revenuecat ? 'Connected' : 'Not set up', d.revenuecat],
@@ -262,8 +263,12 @@ function SettingsTab() {
 
       <Section title="Access & Pro plan">
         <label className="flex cursor-pointer items-start justify-between gap-4 rounded-[8px] bg-paper p-4">
-          <span><b className="text-sm">Make CV matching free for everyone</b><span className="block text-sm text-ink-soft">Turns off the paywall for all users (e.g. a launch promotion). Paid plans keep their dates.</span></span>
-          <input type="checkbox" className="mt-1 h-5 w-5 accent-[#1f4e8c]" checked={s.global_free} onChange={(e) => save({ global_free: e.target.checked })} />
+          <span><b className="text-sm">Pro subscription</b><span className="block text-sm text-ink-soft">On: CV matching and AI tools need JobRadar Pro (Google Play, in the Android app; it unlocks here too). Off: every feature is free for everyone and nothing about Pro or subscriptions is shown in the app or on the website. Existing subscribers keep their dates.</span></span>
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-[#1f4e8c]" checked={!s.global_free} onChange={(e) => save({ global_free: !e.target.checked })} />
+        </label>
+        <label className="flex cursor-pointer items-start justify-between gap-4 rounded-[8px] bg-paper p-4">
+          <span><b className="text-sm">Ads in the Android app</b><span className="block text-sm text-ink-soft">AdMob ads in job lists and job details. Never shown to users who pay for Pro or were given free access. Free users can also watch a rewarded ad to unlock one AI result (while Pro is on).</span></span>
+          <input type="checkbox" className="mt-1 h-5 w-5 accent-[#1f4e8c]" checked={s.ads_enabled !== false} onChange={(e) => save({ ads_enabled: e.target.checked })} />
         </label>
         <p className="text-sm text-ink-soft">Pro is a Google Play subscription. Its real price and billing period are set in Play Console → Monetize → Subscriptions; RevenueCat unlocks Pro on the website automatically.</p>
         <div className="grid gap-4 sm:grid-cols-3">

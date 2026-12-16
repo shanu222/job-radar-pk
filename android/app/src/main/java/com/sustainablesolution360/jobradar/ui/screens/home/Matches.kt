@@ -1,5 +1,7 @@
 package com.sustainablesolution360.jobradar.ui.screens.home
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -109,13 +111,16 @@ fun MatchesScreen(nav: NavController) {
                         val hasCv = container.session.user?.hasCv == true
                         if (!hasCv) EmptyState(Icons.Outlined.Description, "Upload your CV first", "We read your skills and job titles to find jobs that really fit.", action = "Upload CV", onAction = { nav.navigate(Routes.CV) })
                         else EmptyState(Icons.Outlined.SearchOff, "No strong matches yet", "New jobs arrive every 3 hours. Try removing a filter, or add more skills and job titles to your profile.", action = "Edit profile", onAction = { nav.navigate(Routes.PREFS) })
-                    } else items(s.data, key = { it.id }) { job ->
-                        JobCard(
-                            job, saved = job.id in saved,
-                            onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
-                            onClick = { nav.navigate(Routes.job(job.id)) },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
-                        )
+                    } else itemsIndexed(s.data, key = { _, job -> job.id }) { i, job ->
+                        Column {
+                            JobCard(
+                                job, saved = job.id in saved,
+                                onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
+                                onClick = { nav.navigate(Routes.job(job.id)) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                            )
+                            if (i % 8 == 7) com.sustainablesolution360.jobradar.ads.NativeAdCard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
+                        }
                     }
                 }
             }

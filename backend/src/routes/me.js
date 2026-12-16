@@ -2,7 +2,8 @@ import { Router } from 'express';
 import multer from 'multer';
 import { query } from '../db.js';
 import rateLimit from 'express-rate-limit';
-import { requireAuth, requireAccess, userView } from '../auth.js';
+import { requireAuth, requireAccess, accessFor, userView } from '../auth.js';
+import { getSettings } from '../lib/settings.js';
 import { complete, takeAiCall, aiAvailable } from '../lib/ai.js';
 import { userLanguages } from '../lib/eligibility.js';
 import { extractText, buildProfileFromCV } from '../lib/cvparse.js';
@@ -65,12 +66,38 @@ const AI_KINDS = {
 
 r.get('/ai/status', requireAuth, async (_req, res) => res.json({ available: await aiAvailable() }));
 
-r.post('/ai/:kind/:jobId', requireAuth, requireAccess, async (req, res, next) => {
+const AD_REWARDS_PER_DAY = 5;
+
+/** Rewarded ad watched in the app: one AI result for a free user (only while Pro is on sale and ads are on). */
+r.post('/ad-reward', requireAuth, async (req, res) => {
+  const s = await getSettings();
+  const a = await accessFor(req.user);
+  if (s.global_free || s.ads_enabled === false || a.active) return res.status(400).json({ error: 'Rewards are not available right now' });
+  const { rows } = await query(
+    `UPDATE users SET
+       ad_rewards_count = CASE WHEN ad_rewards_day = CURRENT_DATE THEN ad_rewards_count + 1 ELSE 1 END,
+       ad_rewards_day = CURRENT_DATE,
+       ai_credits = LEAST(ai_credits + 1, $2)
+     WHERE id = $1 AND (ad_rewards_day IS DISTINCT FROM CURRENT_DATE OR ad_rewards_count < $2)
+     RETURNING *`, [req.user.id, AD_REWARDS_PER_DAY]);
+  if (!rows[0]) return res.status(429).json({ error: 'You have used today’s free unlocks. Come back tomorrow, or get JobRadar Pro.' });
+  res.json({ user: await userView(rows[0]) });
+});
+
+/** Pro users, or free users spending an ad reward credit. */
+async function requireAccessOrCredit(req, res, next) {
+  if ((await accessFor(req.user)).active) return next();
+  if ((req.user.ai_credits || 0) > 0) { req.useCredit = true; return next(); }
+  return requireAccess(req, res, next);
+}
+
+r.post('/ai/:kind/:jobId', requireAuth, requireAccessOrCredit, async (req, res, next) => {
   try {
     const kind = AI_KINDS[req.params.kind];
     const jobId = Number(req.params.jobId);
     if (!kind || !Number.isInteger(jobId)) return res.status(404).json({ error: 'Not found' });
     if (!req.user.cv_text) return res.status(400).json({ error: 'Upload your CV first' });
+    const spend = () => (req.useCredit ? query('UPDATE users SET ai_credits = GREATEST(ai_credits - 1, 0) WHERE id = $1', [req.user.id]) : null);
     const cached = await query('SELECT content FROM ai_cache WHERE user_id = $1 AND job_id = $2 AND kind = $3', [req.user.id, jobId, req.params.kind]);
     if (cached.rows[0] && req.query.refresh !== 'true') return res.json({ content: cached.rows[0].content, cached: true });
     const { rows } = await query('SELECT * FROM jobs WHERE id = $1', [jobId]);
@@ -79,6 +106,7 @@ r.post('/ai/:kind/:jobId', requireAuth, requireAccess, async (req, res, next) =>
     const content = await complete({ system: kind.system, prompt: kind.prompt(rows[0], req.user.cv_text, req.user.name), maxTokens: kind.maxTokens });
     await query(`INSERT INTO ai_cache (user_id, job_id, kind, content) VALUES ($1,$2,$3,$4)
                  ON CONFLICT (user_id, job_id, kind) DO UPDATE SET content = EXCLUDED.content, created_at = now()`, [req.user.id, jobId, req.params.kind, content]);
+    await spend();
     res.json({ content });
   } catch (e) {
     if (e.status) return res.status(e.status).json({ error: e.message });

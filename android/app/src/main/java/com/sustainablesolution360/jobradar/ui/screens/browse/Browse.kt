@@ -1,5 +1,6 @@
 package com.sustainablesolution360.jobradar.ui.screens.browse
 
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -227,13 +228,16 @@ fun BrowseScreen(nav: NavController, initialCategory: String, initialQuery: Stri
                             onAction = { vm.update(Filters(q = f.q)) },
                         )
                     }
-                    items(s.jobs, key = { it.id }) { job ->
-                        JobCard(
-                            job, saved = job.id in saved,
-                            onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
-                            onClick = { nav.navigate(Routes.job(job.id)) },
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp).animateItem(),
-                        )
+                    itemsIndexed(s.jobs, key = { _, job -> job.id }) { i, job ->
+                        Column(Modifier.animateItem()) {
+                            JobCard(
+                                job, saved = job.id in saved,
+                                onToggleSave = { scope.launch { container.toggleSave(job.id).onFailure { context.toast(it.userMessage()) } } },
+                                onClick = { nav.navigate(Routes.job(job.id)) },
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 5.dp),
+                            )
+                            if (i % 8 == 7) com.sustainablesolution360.jobradar.ads.NativeAdCard(Modifier.padding(horizontal = 16.dp, vertical = 5.dp))
+                        }
                     }
                     if (s.loadingMore) item {
                         Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) }

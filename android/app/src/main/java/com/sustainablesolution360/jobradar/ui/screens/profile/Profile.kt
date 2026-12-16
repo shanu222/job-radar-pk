@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.sustainablesolution360.jobradar.BuildConfig
 import com.sustainablesolution360.jobradar.data.Dates
+import com.sustainablesolution360.jobradar.ui.components.openInBrowser
 import com.sustainablesolution360.jobradar.data.Reference
 import com.sustainablesolution360.jobradar.data.ThemeMode
 import com.sustainablesolution360.jobradar.ui.LocalContainer
@@ -104,6 +105,8 @@ fun ProfileScreen(nav: NavController) {
                         val a = user.access
                         when {
                             user.isAdmin -> Tag("Admin", color = MaterialTheme.colorScheme.primary, background = MaterialTheme.colorScheme.primaryContainer)
+                            // Subscriptions switched off by the admin: no plan badge at all
+                            !a.subscriptions -> Unit
                             a.active && a.reason == "paid" -> Tag("Pro until ${Dates.short(a.paidUntil ?: user.paidUntil)}", color = s.match, background = s.matchTint)
                             a.active -> Tag("Pro · free access", color = s.match, background = s.matchTint)
                             a.reason == "expired" -> Tag("Pro expired", color = s.alert, background = s.alertTint)
@@ -121,7 +124,7 @@ fun ProfileScreen(nav: NavController) {
                     Icons.Outlined.Description, onClick = { nav.navigate(Routes.CV) },
                 )
                 SettingsRow("Preferences & eligibility", "Skills, titles, job types, locations, domicile", Icons.Outlined.Tune, onClick = { nav.navigate(Routes.PREFS) })
-                SettingsRow(
+                if (user.access.subscriptions) SettingsRow(
                     "Pro plan",
                     when {
                         user.access.active && user.access.reason == "play" -> if (user.access.willRenew == false) "Cancelled · active until ${Dates.short(user.access.paidUntil)}" else "Renews ${Dates.short(user.access.paidUntil)}"
@@ -143,6 +146,10 @@ fun ProfileScreen(nav: NavController) {
                     Icons.Outlined.Notifications,
                     trailing = { Switch(notify, { scope.launch { container.session.setNotifications(it) } }) },
                     onClick = { scope.launch { container.session.setNotifications(!notify) } },
+                )
+                SettingsRow(
+                    "Use JobRadar on the web", "Open your account in any browser — same jobs, CV and saved list",
+                    Icons.AutoMirrored.Outlined.OpenInNew, onClick = { context.openInBrowser(BuildConfig.WEB_URL) },
                 )
                 SettingsRow("Theme", when (theme) { ThemeMode.System -> "System default"; ThemeMode.Light -> "Light"; ThemeMode.Dark -> "Dark" }, Icons.Outlined.DarkMode, onClick = { themeDialog = true })
                 SettingsRow("Password & account", if (user.hasPassword) "Change password, delete account" else "Set a password, delete account", Icons.Outlined.Lock, onClick = { nav.navigate(Routes.SECURITY) })

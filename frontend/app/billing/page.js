@@ -47,6 +47,15 @@ function Billing() {
   const manageUrl = `https://play.google.com/store/account/subscriptions?package=${PKG}`;
   const until = a.paid_until ? fmtDate(String(a.paid_until).slice(0, 10)) : null;
 
+  if (a.subscriptions === false) return (
+    <div className="mx-auto max-w-2xl px-4 py-16 text-center sm:px-6">
+      <h1 className="font-display text-3xl font-bold">Everything is free right now</h1>
+      <p className="mt-3 text-ink-soft">CV matching, AI tools, deadlines and reminders are free for every account. Get the Android app for reminders on your phone.</p>
+      <div className="mt-6 flex justify-center"><GooglePlayButton href={playUrl} /></div>
+      <Link href="/matches" className="btn-ghost mt-4 inline-flex">Go to my matches</Link>
+    </div>
+  );
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <h1 className="font-display text-3xl font-bold">JobRadar Pro</h1>

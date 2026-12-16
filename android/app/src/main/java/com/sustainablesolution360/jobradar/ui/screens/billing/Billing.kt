@@ -109,6 +109,12 @@ fun BillingScreen(nav: NavController) {
     var error by remember { mutableStateOf<String?>(null) }
     val billing = container.billing
 
+    // Admin switched subscriptions off: there is nothing to sell, so leave this screen
+    if (!user.access.subscriptions) {
+        LaunchedEffect(Unit) { nav.popBackStack() }
+        return
+    }
+
     LaunchedEffect(Unit) {
         container.refreshPlan()
         container.syncBilling()
