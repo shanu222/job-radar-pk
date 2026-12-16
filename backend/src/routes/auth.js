@@ -84,8 +84,18 @@ r.post('/register', signupLimiter, async (req, res) => {
     .safeParse(req.body);
   if (!p.success) return res.status(400).json({ error: p.error.issues[0].message });
   const { email: em, password: pw, name, country: ctry, domicile: dom } = p.data;
-  const { rows: [existing] } = await query('SELECT id, email_verified, role FROM users WHERE email = $1', [em]);
-  if (existing && (existing.email_verified || existing.role === 'admin')) return res.status(409).json({ error: 'An account with this email already exists. Sign in instead.' });
+  const { rows: [existing] } = await query('SELECT id, email_verified, role, password_hash, google_uid FROM users WHERE email = $1', [em]);
+  if (existing && (existing.email_verified || existing.role === 'admin')) {
+    const googleOnly = String(existing.password_hash || '').startsWith('!');
+    return res.status(409).json({
+      error: googleOnly
+        ? 'This email is already registered with Google. Use “Continue with Google” to sign in.'
+        : existing.google_uid
+          ? 'This email is already registered (with a password and Google). Sign in with your password or “Continue with Google”.'
+          : 'This email is already registered with a password. Sign in with your email and password instead.',
+      code: googleOnly ? 'USE_GOOGLE' : 'EMAIL_EXISTS',
+    });
+  }
   const hash = await bcrypt.hash(pw, 11);
   // An unverified sign-up never got in, so whoever can receive the code at this address may claim it
   // (stops someone blocking a real owner by registering their email first).
@@ -106,7 +116,7 @@ r.post('/login', loginLimiter, async (req, res) => {
   const hash = u && !String(u.password_hash).startsWith('!') ? u.password_hash : DUMMY_HASH;
   const ok = await bcrypt.compare(p.data.password, hash);
   if (!u || !ok) {
-    if (u && String(u.password_hash).startsWith('!')) return res.status(401).json({ error: 'This account uses Google sign-in. Click “Continue with Google”.' });
+    if (u && String(u.password_hash).startsWith('!')) return res.status(401).json({ error: 'This email is registered with Google. Use “Continue with Google” to sign in.', code: 'USE_GOOGLE' });
     return res.status(401).json({ error: 'Wrong email or password' });
   }
   if (u.disabled) return res.status(403).json({ error: 'This account has been suspended. Contact support.' });
