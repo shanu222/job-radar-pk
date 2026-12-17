@@ -2,7 +2,8 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Radar, Menu, X, LogOut, Shield } from 'lucide-react';
+import { Menu, X, LogOut, Shield } from 'lucide-react';
+import Logo from './Logo';
 import { useAuth } from './AuthProvider';
 
 const LINKS = [
@@ -22,7 +23,7 @@ export default function Navbar() {
     <header className="sticky top-0 z-40 border-b border-line/70 bg-white">
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link href={user ? '/jobs' : '/'} className="flex items-center gap-2 font-display text-lg font-bold tracking-tight">
-          <span className="grid h-8 w-8 place-items-center rounded-[6px] bg-brand text-white"><Radar size={18} /></span>
+          <Logo size={32} className="shrink-0" />
           JobRadar PK
         </Link>
         <div className={`hidden items-center gap-1 ${user ? 'md:flex' : ''}`}>
