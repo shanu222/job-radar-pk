@@ -219,12 +219,18 @@ private fun GoogleButton() {
                         val idToken = GoogleIdTokenCredential.createFrom(cred.data).idToken
                         val res = container.api.google(idToken)
                         if (res.token != null && res.user != null) container.completeSignIn(res.token, res.user)
+                        else error = "Google sign-in didn't return an account. Please try again."
                     } else error = "Google sign-in failed. Please try again."
-                } catch (_: GetCredentialCancellationException) {
+                } catch (e: GetCredentialCancellationException) {
+                    // A real "back" press says "cancelled by the user"; anything else is Google refusing the app
+                    val m = e.message.orEmpty()
+                    if (!m.contains("cancel", ignoreCase = true) || m.contains("[16]") || m.contains("reauth", ignoreCase = true))
+                        error = "Google couldn't finish sign-in (${m.ifBlank { "cancelled" }}). Please try again, or use email."
                 } catch (e: ApiException) {
                     error = e.message
                 } catch (e: Exception) {
-                    error = "Google sign-in isn’t available on this phone. Use email instead."
+                    android.util.Log.w("JobRadarAuth", "Google sign-in failed", e)
+                    error = "Google sign-in failed: ${e.javaClass.simpleName}${e.message?.let { " – $it" } ?: ""}"
                 } finally { busy = false }
             }
         },
